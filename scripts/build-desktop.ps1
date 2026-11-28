@@ -30,6 +30,15 @@
     Fully-local test build: app origin http://localhost:8005, backend
     http://localhost:8000 (requires the local Django backend running too).
 
+.PARAMETER Staging
+    Builds a staging client that can coexist with production:
+      - appId com.aeris.cctv.staging / productName "Aeris Staging", so a
+        separate install, user-data folder and Start-menu entry
+      - backend defaults to https://project-aeris-staging.onrender.com and
+        the VITE_* values are overridden for the bundle build too
+      - auto-update disabled (the feed still points at production releases)
+    Do not combine with -Local or -Publish.
+
 .NOTES
     Do NOT use `npm run build:desktop` interchangeably — it re-bakes the
     server URLs via scripts/write-server-url.cjs and will clobber this script's
@@ -44,7 +53,8 @@ param(
     [switch]$IncludeAi,
     [switch]$Publish,
     [string]$Compression = "",
-    [switch]$Local
+    [switch]$Local,
+    [switch]$Staging
 )
 
 $ErrorActionPreference = "Stop"
@@ -52,6 +62,7 @@ $ErrorActionPreference = "Stop"
 # Bundled deployment values.
 $DefaultBundleUrl = "http://localhost:8005"              # local ai-service origin (SPA + /ai)
 $DefaultBackendUrl = "https://project-aeris-09w4.onrender.com" # deployed API/WS backend
+$StagingBackendUrl = "https://project-aeris-staging.onrender.com" # staging API/WS backend
 
 $rootDir = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
 $frontendDir = Join-Path $rootDir "frontend"
@@ -67,12 +78,21 @@ if ($ServerUrl) {
     $bakedUrl = $DefaultBundleUrl
 }
 
+if ($Staging -and $Local) {
+    throw "-Staging and -Local cannot be combined."
+}
+if ($Staging -and $Publish) {
+    throw "-Publish is not allowed with -Staging (the update feed points at production)."
+}
+
 if ($BackendUrl) {
     $bakedBackendUrl = $BackendUrl
 } elseif ($env:AERIS_BACKEND_URL) {
     $bakedBackendUrl = $env:AERIS_BACKEND_URL
 } elseif ($Local) {
     $bakedBackendUrl = "http://localhost:8000"
+} elseif ($Staging) {
+    $bakedBackendUrl = $StagingBackendUrl
 } else {
     $bakedBackendUrl = $DefaultBackendUrl
 }
@@ -84,19 +104,39 @@ Write-Host ""
 Write-Host ("App origin (SPA + /ai): {0}" -f $bakedUrl) -ForegroundColor Yellow
 Write-Host ("Backend origin (/api + WS): {0}" -f $bakedBackendUrl) -ForegroundColor Yellow
 Write-Host ("Bundled AI sidecar: {0}" -f $(if ($IncludeAi) { "YES (PyInstaller)" } else { "no" })) -ForegroundColor Yellow
+Write-Host ("Build type: {0}" -f $(if ($Staging) { "STAGING (separate appId, auto-update off)" } else { "production" })) -ForegroundColor Yellow
 Write-Host ""
 
 Push-Location $frontendDir
 
+# Only set when -Staging; restored in finally so later builds are unaffected.
+$savedViteEnv = @{}
+
 try {
     Write-Host "[1/5] Writing baked server URLs..." -ForegroundColor Yellow
-    $json = @{ url = $bakedUrl; backendUrl = $bakedBackendUrl } | ConvertTo-Json
+    $baked = @{ url = $bakedUrl; backendUrl = $bakedBackendUrl }
+    if ($Staging) { $baked['staging'] = $true }
+    $json = $baked | ConvertTo-Json
     Set-Content -Path $serverUrlFile -Value $json -Encoding UTF8
     Write-Host "  Written to electron\server-url.json" -ForegroundColor Green
 
     Write-Host "[2/5] Type-checking..." -ForegroundColor Yellow
     npx tsc -b
     if ($LASTEXITCODE -ne 0) { throw "Type-check failed" }
+
+    if ($Staging -and -not $Local) {
+        # --mode bundle reads .env.bundle (production values). Vite 6 lets
+        # process.env.VITE_* win over env files, so override it just for this
+        # build and restore the caller's values afterwards.
+        Write-Host "  Overriding VITE_* for the staging bundle..." -ForegroundColor DarkYellow
+        foreach ($name in @('VITE_BACKEND_URL', 'VITE_API_URL', 'VITE_WS_BACKEND_URL')) {
+            $savedViteEnv[$name] = [Environment]::GetEnvironmentVariable($name)
+        }
+        $cleanBackend = ($bakedBackendUrl.TrimEnd('/') -replace '/api$', '')
+        $env:VITE_BACKEND_URL = $cleanBackend
+        $env:VITE_API_URL = $cleanBackend
+        $env:VITE_WS_BACKEND_URL = ($cleanBackend -replace '^https://', 'wss://' -replace '^http://', 'ws://')
+    }
 
     Write-Host "[3/5] Building frontend bundle (mode=bundle)..." -ForegroundColor Yellow
     npx vite build --mode bundle
@@ -264,7 +304,17 @@ try {
     }
     $builderArgs = @("--config", "electron-builder.yml")
     if ($Compression) { $builderArgs += "--config.compression=$Compression" }
-    if ($Publish) { $builderArgs += @("--publish", "always") }
+    if ($Staging) {
+        # Separate identity so the staging installer cannot upgrade/replace
+        # production (same appId/productName is what caused that earlier).
+        $builderArgs += @(
+            "--config.appId=com.aeris.cctv.staging",
+            "--config.productName=Aeris Staging"
+        )
+        $builderArgs += @("--publish", "never")
+    } elseif ($Publish) {
+        $builderArgs += @("--publish", "always")
+    }
     npx electron-builder @builderArgs
     if ($LASTEXITCODE -ne 0) { throw "Desktop build failed" }
 
@@ -274,6 +324,9 @@ try {
     Write-Host (" Installer: frontend\release\")
     Write-Host (" App origin baked in: {0}" -f $bakedUrl)
     Write-Host (" Backend origin baked in: {0}" -f $bakedBackendUrl)
+    if ($Staging) {
+        Write-Host " Staging build: appId com.aeris.cctv.staging, auto-update disabled" -ForegroundColor Green
+    }
     if ($IncludeAi) {
         Write-Host " AI sidecar bundled: the installed app auto-starts the AI service." -ForegroundColor Green
     } else {
@@ -283,5 +336,13 @@ try {
     Write-Host "========================================" -ForegroundColor Cyan
 }
 finally {
+    foreach ($name in $savedViteEnv.Keys) {
+        $value = $savedViteEnv[$name]
+        if ($null -eq $value) {
+            [Environment]::SetEnvironmentVariable($name, $null)
+        } else {
+            [Environment]::SetEnvironmentVariable($name, $value)
+        }
+    }
     Pop-Location
 }
