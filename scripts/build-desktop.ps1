@@ -33,7 +33,8 @@
 .PARAMETER Staging
     Builds a staging client that can coexist with production:
       - appId com.aeris.cctv.staging / productName "Aeris Staging", so a
-        separate install, user-data folder and Start-menu entry
+        separate install and Start-menu entry, plus a dedicated user-data
+        folder (set in electron/main.cjs)
       - backend defaults to https://project-aeris-staging.onrender.com and
         the VITE_* values are overridden for the bundle build too
       - auto-update disabled (the feed still points at production releases)

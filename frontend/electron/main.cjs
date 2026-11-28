@@ -41,6 +41,12 @@ const DEV_BACKEND_URL = 'http://localhost:8000';
 const DEFAULT_BUNDLE_URL = 'http://localhost:8005';
 const DEFAULT_BACKEND_URL = 'https://project-aeris-09w4.onrender.com';
 
+// Staging builds get their own user-data folder so sessions, localStorage and
+// AI config never mix with a production install on the same machine.
+if (isStagingBuild()) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'aeris-cctv-staging'));
+}
+
 let mainWindow = null;
 let tray = null;
 let aiProcess = null;
