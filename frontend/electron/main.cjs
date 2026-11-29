@@ -516,13 +516,31 @@ function createWindow(options = {}) {
     mainWindow.webContents.openDevTools();
   }
 
-  // F12 toggles DevTools in any build — useful for diagnosing production issues.
-  mainWindow.webContents.on('before-input-event', (_event, input) => {
-    if (input.type === 'keyDown' && input.key === 'F12') {
+  // Keyboard shortcuts. The native app menu is removed on Windows/Linux for
+  // the custom title bar, which also removes Chromium's default reload
+  // accelerator — Ctrl+R (Cmd+R on macOS) must be handled explicitly.
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat) return;
+
+    if (input.key === 'F12') {
+      event.preventDefault();
       if (mainWindow.webContents.isDevToolsOpened()) {
         mainWindow.webContents.closeDevTools();
       } else {
         mainWindow.webContents.openDevTools();
+      }
+      return;
+    }
+
+    if (
+      input.key?.toLowerCase() === 'r' &&
+      (input.control || (isMac && input.meta))
+    ) {
+      event.preventDefault();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        writeLog('Reload requested via keyboard');
+        if (input.shift) mainWindow.webContents.reloadIgnoringCache();
+        else mainWindow.webContents.reload();
       }
     }
   });
