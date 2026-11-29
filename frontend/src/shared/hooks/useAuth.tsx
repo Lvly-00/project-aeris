@@ -10,7 +10,8 @@ import {
 } from 'react';
 
 import { authAPI } from '../services/api';
-import { User } from '../types';
+import { getVerificationTimings } from '../components/verification/verificationMeta';
+import { User, type VerificationTimings } from '../types';
 import { setAccessToken, clearTokens } from '../utils/tokenStorage';
 import { getDeviceId } from '../utils/device';
 
@@ -18,7 +19,12 @@ interface AuthContextType {
   user: User | null;
   setUser: Dispatch<SetStateAction<User | null>>;
   loading: boolean;
-  login: (data: any) => Promise<{ requires_2fa?: boolean; email?: string; user?: User }>;
+  login: (data: any) => Promise<{
+    requires_2fa?: boolean;
+    email?: string;
+    verification?: VerificationTimings | null;
+    user?: User;
+  }>;
   verify2FALogin: (email: string, code: string, remember?: boolean) => Promise<void>;
   logout: () => Promise<void>;
   isAuthenticated: boolean;
@@ -143,7 +149,11 @@ export function AuthProvider({
     // FR-2F-007 — If 2FA is required, do NOT set tokens yet.
     // Return the flag so the Login page can show the VerificationCodeModal.
     if (response.data.requires_2fa) {
-      return { requires_2fa: true, email: response.data.email };
+      return {
+        requires_2fa: true,
+        email: response.data.email,
+        verification: getVerificationTimings(response.data),
+      };
     }
 
     // FR-LG-002 — `remember` goes to the backend, which decides how long the

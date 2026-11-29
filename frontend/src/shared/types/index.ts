@@ -29,6 +29,12 @@ export interface LoginResponse {
   user: User;
 }
 
+/** Absolute server deadlines used by every verification-code countdown. */
+export interface VerificationTimings {
+  expires_at: string;
+  resend_available_at: string;
+}
+
 export interface RegisterRequest {
   email: string;
   password: string;

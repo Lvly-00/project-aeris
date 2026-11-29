@@ -17,6 +17,8 @@ import {
 import { useForm } from '@mantine/form';
 import { Envelope, InfoCircle } from '@boxicons/react';
 import { authAPI } from '../services/api';
+import type { VerificationTimings } from '../types';
+import { getVerificationTimings } from '../components/verification/verificationMeta';
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import SuccessModal from '../components/status/SuccessModal';
 
@@ -38,6 +40,7 @@ export default function ForgotPasswordPage() {
     const [loading, setLoading] = useState(false);
     const [successOpened, setSuccessOpened] = useState(false);
     const [sentEmail, setSentEmail] = useState('');
+    const [codeTimings, setCodeTimings] = useState<VerificationTimings | null>(null);
 
     const labelStyles = {
         label: {
@@ -65,7 +68,8 @@ export default function ForgotPasswordPage() {
         setLoading(true);
         setError('');
         try {
-            await authAPI.requestPasswordReset(values.email.trim());
+            const response = await authAPI.requestPasswordReset(values.email.trim());
+            setCodeTimings(getVerificationTimings(response.data));
             setSentEmail(values.email.trim());
             setSuccessOpened(true);
         } catch (err: any) {
@@ -240,7 +244,9 @@ export default function ForgotPasswordPage() {
             <SuccessModal
                 opened={successOpened}
                 onClose={() => setSuccessOpened(false)}
-                onAction={() => navigate(`/verification-code?app=${app}`, { state: { email: sentEmail } })}
+                onAction={() => navigate(`/verification-code?app=${app}`, {
+                    state: { email: sentEmail, verification: codeTimings },
+                })}
                 actionLabel="Continue"
                 title="Check your email"
                 message={AUTH_MESSAGES.RESET_SENT}

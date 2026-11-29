@@ -22,6 +22,7 @@ import { CheckShield, Eye, EyeSlash, InfoCircle } from '@boxicons/react';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { AUTH_MESSAGES, mapLoginError } from '../../shared/utils/authErrors';
 import { clearTokens } from '../../shared/utils/tokenStorage';
+import type { VerificationTimings } from '../../shared/types';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 
 export default function LoginPage() {
@@ -33,6 +34,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [twoFAOpen, setTwoFAOpen] = useState(false);
   const [twoFAEmail, setTwoFAEmail] = useState('');
+  const [twoFATimings, setTwoFATimings] = useState<VerificationTimings | null>(null);
   const [rememberMe, setRememberMe] = useState(false);
   const [throttleSeconds, setThrottleSeconds] = useState(0);
 
@@ -84,6 +86,7 @@ export default function LoginPage() {
 
       if (result?.requires_2fa) {
         setTwoFAEmail(result.email || values.email);
+        setTwoFATimings(result.verification ?? null);
         setRememberMe(values.remember);
         setTwoFAOpen(true);
         setLoading(false);
@@ -261,7 +264,7 @@ export default function LoginPage() {
 
       <VerificationCodeModal
         opened={twoFAOpen}
-        onClose={() => { setTwoFAOpen(false); setTwoFAEmail(''); }}
+        onClose={() => { setTwoFAOpen(false); setTwoFAEmail(''); setTwoFATimings(null); }}
         email={twoFAEmail}
         onSendCode={async () => {
           // Code was already sent by the login endpoint.
@@ -281,9 +284,11 @@ export default function LoginPage() {
         }}
         title="Verify it's you"
         subtitle="You're verified. Continuing to your dashboard."
+        attemptsScope="login-2fa"
         verifyLabel="Continue to dashboard"
         cancelLabel="Back to Log in"
         codeSentOnOpen
+        initialTimings={twoFATimings}
         resendable={false}
       />
     </Box>

@@ -6,16 +6,25 @@ provider refuses the message (``send_email`` returns ``False``) instead of
 answering as if the code had been delivered.
 """
 import re
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from django.core.cache import cache
 from django.test import override_settings
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from apps.lookups.models import Role
 
-from .models import User
+from .models import PasswordResetCode, TwoFactorCode, User
+from .views import (
+    VERIFICATION_ATTEMPTS_RETRY_SECONDS,
+    VERIFICATION_CODE_EXPIRED_MESSAGE,
+    VERIFICATION_CODE_INVALID_MESSAGE,
+    _hash_code,
+    _retry_message,
+)
 
 SEND_EMAIL = "apps.accounts.views.send_email"
 PASSWORD = "Str0ng!Passw0rd"
@@ -119,6 +128,76 @@ class EmailDeliveryFailureTests(APITestCase):
         send_email.assert_called_once()
 
 
+class VerificationTimingTests(APITestCase):
+    """Every code-issuing response exposes absolute deadlines for the UI."""
+
+    @classmethod
+    def setUpTestData(cls):
+        role, _ = Role.objects.get_or_create(name="CCTV Chief")
+        cls.user = User.objects.create_user(
+            email="timing@example.com",
+            password=PASSWORD,
+            first_name="Test",
+            last_name="Timing",
+            role=role,
+            two_factor_enabled=True,
+        )
+
+    def setUp(self):
+        cache.clear()
+
+    def assertTimingFields(self, data):
+        for field, minimum, maximum in (
+            ("expires_at", 290, 300),
+            ("resend_available_at", 50, 55),
+        ):
+            self.assertIn(field, data)
+            deadline = datetime.fromisoformat(data[field])
+            remaining = (deadline - timezone.now()).total_seconds()
+            self.assertGreaterEqual(remaining, minimum)
+            self.assertLessEqual(remaining, maximum)
+
+    @patch(SEND_EMAIL, return_value=True)
+    def test_password_reset_timings_keep_the_generic_response_shape(self, _send_email):
+        known = self.client.post(
+            "/api/accounts/password-reset/",
+            {"email": self.user.email},
+            format="json",
+        )
+        unknown = self.client.post(
+            "/api/accounts/password-reset/",
+            {"email": "nobody@example.com"},
+            format="json",
+        )
+
+        self.assertEqual(known.status_code, status.HTTP_200_OK)
+        self.assertEqual(unknown.status_code, status.HTTP_200_OK)
+        self.assertEqual(set(known.data), set(unknown.data))
+        self.assertEqual(known.data["detail"], unknown.data["detail"])
+        self.assertTimingFields(known.data)
+        self.assertTimingFields(unknown.data)
+
+    @patch(SEND_EMAIL, return_value=True)
+    def test_login_2fa_returns_the_code_deadlines(self, _send_email):
+        response = self.client.post(
+            "/api/accounts/login/",
+            {"email": self.user.email, "password": PASSWORD},
+            format="json",
+        )
+
+        self.assertTrue(response.data["requires_2fa"])
+        self.assertTimingFields(response.data)
+
+    @patch(SEND_EMAIL, return_value=True)
+    def test_authenticated_code_endpoints_return_the_deadlines(self, _send_email):
+        self.client.force_authenticate(self.user)
+
+        for path in ("/api/accounts/2fa/send/", "/api/accounts/email-change/initiate/"):
+            response = self.client.post(path, {}, format="json")
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            self.assertTimingFields(response.data)
+
+
 class LoginAccountLookupTests(APITestCase):
     """Login never reveals whether an email address is registered."""
 
@@ -155,3 +234,101 @@ class LoginAccountLookupTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(response.data["detail"], "Invalid email or password.")
+
+
+class VerificationCodeMessageTests(APITestCase):
+    """Invalid, expired and exhausted codes each get their own copy."""
+
+    @classmethod
+    def setUpTestData(cls):
+        role, _ = Role.objects.get_or_create(name="CCTV Chief")
+        cls.user = User.objects.create_user(
+            email="codes@example.com",
+            password=PASSWORD,
+            first_name="Test",
+            last_name="Codes",
+            role=role,
+        )
+
+    def setUp(self):
+        cache.clear()
+
+    def issue_reset_code(self, *, expired=False, attempts=0):
+        return PasswordResetCode.objects.create(
+            user=self.user,
+            code_hash=_hash_code("123456"),
+            expires_at=timezone.now() + timedelta(seconds=-1 if expired else 300),
+            attempts=attempts,
+        )
+
+    def post_verify(self, code="000000"):
+        return self.client.post(
+            "/api/accounts/password-reset/verify/",
+            {"email": self.user.email, "code": code},
+            format="json",
+        )
+
+    def assertRetryCountdown(self, response):
+        # DRF renders detail values as ErrorDetail (a str subclass).
+        wait = int(response.data["retry_after"])
+        self.assertGreaterEqual(wait, 1)
+        self.assertLessEqual(wait, VERIFICATION_ATTEMPTS_RETRY_SECONDS)
+        self.assertEqual(response.data["detail"], _retry_message(wait))
+
+    def test_wrong_code_returns_invalid_copy_and_updates_remaining(self):
+        self.issue_reset_code()
+
+        response = self.post_verify("000000")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["detail"], VERIFICATION_CODE_INVALID_MESSAGE)
+        self.assertEqual(response.data["attempts_remaining"], 4)
+
+    def test_expired_code_returns_expired_copy(self):
+        self.issue_reset_code(expired=True)
+
+        response = self.post_verify("123456")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["detail"], VERIFICATION_CODE_EXPIRED_MESSAGE)
+
+    def test_exhausted_code_returns_retry_countdown_on_every_try(self):
+        self.issue_reset_code(attempts=4)
+
+        for _ in range(2):
+            response = self.post_verify("000000")
+            self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+            self.assertEqual(response.data["attempts_remaining"], 0)
+            self.assertRetryCountdown(response)
+            self.assertEqual(
+                int(response.data["retry_after"]), VERIFICATION_ATTEMPTS_RETRY_SECONDS
+            )
+
+    def test_login_2fa_exhausted_code_returns_retry_countdown(self):
+        TwoFactorCode.objects.create(
+            user=self.user,
+            code_hash=_hash_code("123456"),
+            expires_at=timezone.now() + timedelta(seconds=300),
+            attempts=4,
+        )
+
+        response = self.client.post(
+            "/api/accounts/login-verify-2fa/",
+            {"email": self.user.email, "code": "000000"},
+            format="json",
+        )
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["attempts_remaining"], 0)
+        self.assertRetryCountdown(response)
+
+    def test_rate_limited_verification_uses_the_retry_countdown(self):
+        # The login scope allows five requests per minute; the sixth is
+        # throttled before it reaches the code check.
+        for _ in range(5):
+            self.post_verify("000000")
+
+        response = self.post_verify("000000")
+
+        self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+        self.assertRetryCountdown(response)

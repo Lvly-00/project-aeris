@@ -1,13 +1,14 @@
 import hashlib
 import hmac
 import logging
+import math
 import secrets
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model, authenticate
 from django.utils import timezone
-from rest_framework import generics, permissions, serializers, status, viewsets
+from rest_framework import exceptions, generics, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
@@ -41,10 +42,42 @@ from .serializers import (
 User = get_user_model()
 logger = logging.getLogger(__name__)
 
-# Matches the frontend countdown (VerificationCodePage: CODE_TTL_SECONDS).
+# Server-side TTL for emailed verification codes. The UI counts down to the
+# stored `expires_at`, never to a local interval, so a throttled tab cannot
+# show a stale clock.
 PASSWORD_RESET_CODE_TTL_SECONDS = 300
+# Same value used by `RESEND_COOLDOWN_SECONDS` on the frontend.
+VERIFICATION_RESEND_COOLDOWN_SECONDS = 55
 # Wrong-code attempts allowed before the code is invalidated.
 PASSWORD_RESET_MAX_ATTEMPTS = 5
+# Shared verification-code copy, mirrored in the frontend's verificationMeta.
+VERIFICATION_CODE_INVALID_MESSAGE = "The verification code is invalid. Please try again."
+VERIFICATION_CODE_EXPIRED_MESSAGE = (
+    "This verification code has expired. Request a new code to continue."
+)
+# Both exhausted codes and rate limits use a live, server-driven countdown.
+VERIFICATION_ATTEMPTS_RETRY_SECONDS = 60
+VERIFICATION_ATTEMPTS_RETRY_MESSAGE = (
+    "Too many verification attempts. Please try again in {seconds} seconds."
+)
+
+
+def _retry_message(seconds: float = VERIFICATION_ATTEMPTS_RETRY_SECONDS) -> str:
+    return VERIFICATION_ATTEMPTS_RETRY_MESSAGE.format(
+        seconds=max(1, math.ceil(seconds))
+    )
+
+
+def _too_many_attempts_data(
+    seconds: float = VERIFICATION_ATTEMPTS_RETRY_SECONDS,
+) -> dict:
+    """400 body for an exhausted code; `retry_after` drives the UI countdown."""
+    wait = max(1, math.ceil(seconds))
+    return {
+        "detail": _retry_message(wait),
+        "attempts_remaining": 0,
+        "retry_after": wait,
+    }
 
 
 def _hash_code(code: str) -> str:
@@ -54,6 +87,32 @@ def _hash_code(code: str) -> str:
 
 def _generate_code() -> str:
     return f"{secrets.randbelow(1_000_000):06d}"
+
+
+def _verification_timings(
+    code: PasswordResetCode | EmailChangeCode | TwoFactorCode | None = None,
+    *,
+    ttl_seconds: int = PASSWORD_RESET_CODE_TTL_SECONDS,
+) -> dict[str, str]:
+    """
+    Absolute deadlines for the countdown and resend cooldown.
+
+    A freshly issued code supplies its own timestamps. Callers without a code
+    (the enumeration-safe password-reset reply for an unknown address) get the
+    same shape computed from the current server time.
+    """
+    issued_at = code.created_at if code is not None else timezone.now()
+    expires_at = (
+        code.expires_at
+        if code is not None
+        else issued_at + timedelta(seconds=ttl_seconds)
+    )
+    return {
+        "expires_at": expires_at.isoformat(),
+        "resend_available_at": (
+            issued_at + timedelta(seconds=VERIFICATION_RESEND_COOLDOWN_SECONDS)
+        ).isoformat(),
+    }
 
 
 def _remember_requested(request) -> bool:
@@ -363,6 +422,21 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return Response(status=status.HTTP_204_NO_CONTENT)
 
+    def throttled(self, request, wait):
+        """Rate limits also use the retry countdown, with the server's wait.
+
+        Passing a dict detail keeps `retry_after` in the 429 body so the UI can
+        count down to the same deadline; omitting `wait` suppresses DRF's own
+        static "Expected available in N seconds." suffix.
+        """
+        seconds = max(1, math.ceil(wait or 0))
+        raise exceptions.Throttled(
+            detail={
+                "detail": _retry_message(seconds),
+                "retry_after": seconds,
+            }
+        )
+
     def get_throttles(self):
         # Stricter per-client rate limit on authentication endpoints (FR-LG-009,
         # NFR-LG-007) — protects against brute force and credential stuffing.
@@ -451,7 +525,7 @@ class UserViewSet(viewsets.ModelViewSet):
             user.two_factor_codes.filter(is_used=False).update(is_used=True)
 
             code = f"{secrets.randbelow(1_000_000):06d}"
-            TwoFactorCode.objects.create(
+            code_obj = TwoFactorCode.objects.create(
                 user=user,
                 code_hash=self._two_factor_hash(code),
                 expires_at=timezone.now()
@@ -502,6 +576,7 @@ class UserViewSet(viewsets.ModelViewSet):
                 "requires_2fa": True,
                 "email": user.email,
                 "detail": "A verification code has been sent to your email.",
+                **_verification_timings(code_obj),
             })
 
         # FR-LG-008 — record successful authentication
@@ -578,14 +653,18 @@ class UserViewSet(viewsets.ModelViewSet):
                 AuditLog.Action.PASSWORD_RESET_REQUESTED,
                 {"requested_for": requested_for, "reason": "account_not_found"},
             )
+            # Keep the response shape identical to the known-account branch,
+            # including plausible timing fields, so the UI behaves the same
+            # without revealing that no code was actually sent.
             return Response({
-                "detail": "Password reset instructions have been sent to your email address."
+                "detail": "Password reset instructions have been sent to your email address.",
+                **_verification_timings(ttl_seconds=PASSWORD_RESET_CODE_TTL_SECONDS),
             })
 
         # Invalidate any outstanding codes before issuing a fresh one.
         user.password_reset_codes.filter(is_used=False).update(is_used=True)
         code = _generate_code()
-        PasswordResetCode.objects.create(
+        code_obj = PasswordResetCode.objects.create(
             user=user,
             code_hash=_hash_code(code),
             expires_at=timezone.now()
@@ -631,22 +710,16 @@ class UserViewSet(viewsets.ModelViewSet):
         _audit_action(user, request, AuditLog.Action.PASSWORD_RESET_REQUESTED, {"requested_for": requested_for})
 
         return Response({
-            "detail": "Password reset instructions have been sent to your email address."
+            "detail": "Password reset instructions have been sent to your email address.",
+            **_verification_timings(code_obj),
         })
 
-    def _get_active_code(self, email: str) -> PasswordResetCode | None:
-        """Latest unused, unexpired, non-exhausted code for the given email."""
+    def _latest_reset_code(self, email: str) -> PasswordResetCode | None:
+        """Latest reset code issued for the email, regardless of its state."""
         user = User.objects.filter(email__iexact=email).first()
         if user is None:
             return None
-        code = (
-            user.password_reset_codes.filter(is_used=False)
-            .order_by("-created_at")
-            .first()
-        )
-        if code is None or code.is_expired or code.is_exhausted:
-            return None
-        return code
+        return user.password_reset_codes.order_by("-created_at").first()
 
     def _mark_code_used(self, reset_code: PasswordResetCode) -> None:
         reset_code.is_used = True
@@ -676,40 +749,56 @@ class UserViewSet(viewsets.ModelViewSet):
         email = serializer.validated_data["email"].strip().lower()
         code = serializer.validated_data["code"]
 
-        user = User.objects.filter(email__iexact=email).first()
+        latest = self._latest_reset_code(email)
 
-        # The most recent (still unused) code issued for this email, if any.
-        latest = None
-        if user is not None:
-            latest = (
-                user.password_reset_codes.filter(is_used=False)
-                .order_by("-created_at")
-                .first()
+        # Exhausted codes are dead: the person must start a new verification.
+        if latest is not None and latest.is_exhausted:
+            return Response(
+                _too_many_attempts_data(),
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Code exists but the time window has passed → explicit expired message.
         if latest is not None and latest.is_expired:
             return Response(
                 {
-                    "detail": (
-                        "This verification code has expired. "
-                        "Please request a new one."
-                    )
+                    "detail": VERIFICATION_CODE_EXPIRED_MESSAGE,
+                    "attempts_remaining": max(
+                        0, PASSWORD_RESET_MAX_ATTEMPTS - latest.attempts
+                    ),
                 },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # No outstanding code, or the code value is wrong → explicit invalid message.
-        if latest is None or not hmac.compare_digest(latest.code_hash, _hash_code(code)):
-            if latest is not None:
+        # No code, a consumed code, or a wrong value → invalid, and count the
+        # wrong value against the code's attempt budget.
+        if (
+            latest is None
+            or latest.is_used
+            or not hmac.compare_digest(latest.code_hash, _hash_code(code))
+        ):
+            remaining = max(
+                0,
+                PASSWORD_RESET_MAX_ATTEMPTS - (latest.attempts if latest else 0),
+            )
+            if latest is not None and not latest.is_used:
                 latest.attempts += 1
                 update_fields = ["attempts"]
                 if latest.attempts >= PASSWORD_RESET_MAX_ATTEMPTS:
                     latest.is_used = True
                     update_fields.append("is_used")
                 latest.save(update_fields=update_fields)
+                remaining = max(0, PASSWORD_RESET_MAX_ATTEMPTS - latest.attempts)
+            if remaining == 0 and latest is not None:
+                return Response(
+                    _too_many_attempts_data(),
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             return Response(
-                {"detail": "Invalid verification code. Please check and try again."},
+                {
+                    "detail": VERIFICATION_CODE_INVALID_MESSAGE,
+                    "attempts_remaining": remaining,
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -735,7 +824,32 @@ class UserViewSet(viewsets.ModelViewSet):
         code = serializer.validated_data["code"]
         password = serializer.validated_data["password"]
 
-        reset_code = self._get_active_code(email)
+        latest_code = self._latest_reset_code(email)
+        remaining = (
+            max(0, PASSWORD_RESET_MAX_ATTEMPTS - latest_code.attempts)
+            if latest_code is not None
+            else 0
+        )
+
+        if latest_code is not None and latest_code.is_exhausted:
+            return Response(
+                _too_many_attempts_data(),
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if latest_code is not None and latest_code.is_expired:
+            return Response(
+                {
+                    "detail": VERIFICATION_CODE_EXPIRED_MESSAGE,
+                    "attempts_remaining": remaining,
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # A consumed code can never be replayed.
+        reset_code = (
+            latest_code if latest_code is not None and not latest_code.is_used else None
+        )
         if reset_code is None or not hmac.compare_digest(reset_code.code_hash, _hash_code(code)):
             if reset_code is not None:
                 reset_code.attempts += 1
@@ -744,8 +858,17 @@ class UserViewSet(viewsets.ModelViewSet):
                     reset_code.is_used = True
                     update_fields.append("is_used")
                 reset_code.save(update_fields=update_fields)
+                remaining = max(0, PASSWORD_RESET_MAX_ATTEMPTS - reset_code.attempts)
+            if remaining == 0 and latest_code is not None:
+                return Response(
+                    _too_many_attempts_data(),
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
             return Response(
-                {"detail": "Invalid or expired verification code."},
+                {
+                    "detail": VERIFICATION_CODE_INVALID_MESSAGE,
+                    "attempts_remaining": remaining,
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -789,24 +912,24 @@ class UserViewSet(viewsets.ModelViewSet):
         user = User.objects.filter(email__iexact=email).first()
         if user is None:
             return Response(
-                {"detail": "Invalid verification code."},
+                {"detail": VERIFICATION_CODE_INVALID_MESSAGE},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        code_obj = (
-            user.two_factor_codes
-            .filter(is_used=False)
-            .order_by("-created_at")
-            .first()
-        )
+        code_obj = user.two_factor_codes.order_by("-created_at").first()
 
         if (
             code_obj is None
+            or code_obj.is_used
             or code_obj.is_expired
             or code_obj.is_exhausted
             or not hmac.compare_digest(code_obj.code_hash, self._two_factor_hash(code))
         ):
-            if code_obj is not None and not code_obj.is_exhausted:
+            if (
+                code_obj is not None
+                and not code_obj.is_used
+                and not code_obj.is_exhausted
+            ):
                 code_obj.attempts += 1
                 fields = ["attempts"]
                 if code_obj.attempts >= self.TWO_FACTOR_MAX_ATTEMPTS:
@@ -821,7 +944,7 @@ class UserViewSet(viewsets.ModelViewSet):
                         {"reason": "attempts_exhausted"},
                     )
                     return Response(
-                        {"detail": "Too many verification attempts. Please log in again."},
+                        _too_many_attempts_data(),
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 _audit_action(
@@ -829,7 +952,17 @@ class UserViewSet(viewsets.ModelViewSet):
                     {"reason": "invalid_code", "attempts_remaining": remaining},
                 )
                 return Response(
-                    {"detail": "The verification code is invalid. Please try again.", "attempts_remaining": remaining},
+                    {"detail": VERIFICATION_CODE_INVALID_MESSAGE, "attempts_remaining": remaining},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            if code_obj is not None and code_obj.is_exhausted:
+                _audit_action(
+                    user, request, AuditLog.Action.TWO_FACTOR_FAILED,
+                    {"reason": "attempts_exhausted"},
+                )
+                return Response(
+                    _too_many_attempts_data(),
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -838,7 +971,10 @@ class UserViewSet(viewsets.ModelViewSet):
                 {"reason": "expired_or_missing"},
             )
             return Response(
-                {"detail": "This verification code has expired. Please log in again."},
+                {
+                    "detail": VERIFICATION_CODE_EXPIRED_MESSAGE,
+                    "attempts_remaining": 0,
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -938,7 +1074,7 @@ class UserViewSet(viewsets.ModelViewSet):
         user.email_change_codes.filter(is_used=False).update(is_used=True)
 
         code = f"{secrets.randbelow(1_000_000):06d}"
-        EmailChangeCode.objects.create(
+        code_obj = EmailChangeCode.objects.create(
             user=user,
             new_email="",
             code_hash=self._email_change_hash(code),
@@ -987,7 +1123,10 @@ class UserViewSet(viewsets.ModelViewSet):
         )
 
         return Response(
-            {"detail": "Verification code sent to your current email address."},
+            {
+                "detail": "Verification code sent to your current email address.",
+                **_verification_timings(code_obj),
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -1003,34 +1142,49 @@ class UserViewSet(viewsets.ModelViewSet):
         code = serializer.validated_data["code"]
         user = request.user
 
-        code_obj = (
-            user.email_change_codes
-            .filter(is_used=False)
-            .order_by("-created_at")
-            .first()
-        )
+        code_obj = user.email_change_codes.order_by("-created_at").first()
 
         if (
             code_obj is None
+            or code_obj.is_used
             or code_obj.is_expired
             or code_obj.is_exhausted
             or not hmac.compare_digest(code_obj.code_hash, self._email_change_hash(code))
         ):
-            if code_obj and not code_obj.is_exhausted:
+            if (
+                code_obj is not None
+                and not code_obj.is_used
+                and not code_obj.is_exhausted
+            ):
                 code_obj.attempts += 1
                 fields = ["attempts"]
                 if code_obj.attempts >= self.EMAIL_CHANGE_MAX_ATTEMPTS:
                     code_obj.is_used = True
                     fields.append("is_used")
                 code_obj.save(update_fields=fields)
+            remaining = (
+                max(0, self.EMAIL_CHANGE_MAX_ATTEMPTS - code_obj.attempts)
+                if code_obj is not None
+                else 0
+            )
 
             _audit_action(
                 user, request, AuditLog.Action.EMAIL_CHANGE_REQUESTED,
-                {"success": False, "reason": "invalid_code"},
+                {"success": False, "reason": "invalid_code", "attempts_remaining": remaining},
             )
 
+            if code_obj is not None and code_obj.is_exhausted:
+                return Response(
+                    _too_many_attempts_data(),
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            detail = (
+                VERIFICATION_CODE_EXPIRED_MESSAGE
+                if code_obj is not None and code_obj.is_expired
+                else VERIFICATION_CODE_INVALID_MESSAGE
+            )
             return Response(
-                {"detail": "Invalid or expired verification code."},
+                {"detail": detail, "attempts_remaining": remaining},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1084,7 +1238,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
         if code_obj is None or code_obj.is_expired or code_obj.is_exhausted:
             return Response(
-                {"detail": "Verification code has expired. Please start over."},
+                {"detail": VERIFICATION_CODE_EXPIRED_MESSAGE},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -1147,7 +1301,7 @@ class UserViewSet(viewsets.ModelViewSet):
         user.two_factor_codes.filter(is_used=False).update(is_used=True)
 
         code = f"{secrets.randbelow(1_000_000):06d}"
-        TwoFactorCode.objects.create(
+        code_obj = TwoFactorCode.objects.create(
             user=user,
             code_hash=self._two_factor_hash(code),
             expires_at=timezone.now()
@@ -1190,7 +1344,10 @@ class UserViewSet(viewsets.ModelViewSet):
         _audit_action(user, request, AuditLog.Action.TWO_FACTOR_ENABLED, {"phase": "code_sent"})
 
         return Response(
-            {"detail": "Verification code sent to your email address."},
+            {
+                "detail": "Verification code sent to your email address.",
+                **_verification_timings(code_obj),
+            },
             status=status.HTTP_200_OK,
         )
 
@@ -1237,7 +1394,7 @@ class UserViewSet(viewsets.ModelViewSet):
                         {"reason": "attempts_exhausted"},
                     )
                     return Response(
-                        {"detail": "Too many verification attempts. Please return to Login and start a new verification process."},
+                        _too_many_attempts_data(),
                         status=status.HTTP_400_BAD_REQUEST,
                     )
                 _audit_action(
@@ -1245,7 +1402,7 @@ class UserViewSet(viewsets.ModelViewSet):
                     {"reason": "invalid_code", "attempts_remaining": remaining},
                 )
                 return Response(
-                    {"detail": "The verification code is invalid. Please try again.", "attempts_remaining": remaining},
+                    {"detail": VERIFICATION_CODE_INVALID_MESSAGE, "attempts_remaining": remaining},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -1255,7 +1412,7 @@ class UserViewSet(viewsets.ModelViewSet):
                     {"reason": "attempts_exhausted"},
                 )
                 return Response(
-                    {"detail": "Too many verification attempts. Please return to Login and start a new verification process."},
+                    _too_many_attempts_data(),
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -1264,7 +1421,10 @@ class UserViewSet(viewsets.ModelViewSet):
                 {"reason": "expired_or_missing"},
             )
             return Response(
-                {"detail": "This verification code has expired. Request a new code to continue."},
+                {
+                    "detail": VERIFICATION_CODE_EXPIRED_MESSAGE,
+                    "attempts_remaining": 0,
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

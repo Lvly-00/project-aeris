@@ -111,12 +111,11 @@ export default function ChangeEmailModal({
         email={currentEmail}
         title="Verify your email"
         subtitle="Code confirmed. Enter your new email address next."
+        attemptsScope="email-change"
         verifyLabel="Continue"
         cancelLabel="Cancel"
         autoRedirectMs={3000}
-        onSendCode={async () => {
-          await authAPI.initiateEmailChange();
-        }}
+        onSendCode={async () => (await authAPI.initiateEmailChange()).data}
         onVerify={async (code) => {
           await authAPI.verifyEmailChange(code);
         }}

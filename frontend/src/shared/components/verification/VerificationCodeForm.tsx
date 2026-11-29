@@ -1,7 +1,11 @@
 import { Alert, Anchor, Box, Divider, Group, PinInput, Stack, Text, rem } from '@mantine/core';
 import { AlertCircle, InfoCircle } from '@boxicons/react';
 
-import { formatClock } from './verificationMeta';
+import {
+  formatClock,
+  MAX_VERIFICATION_ATTEMPTS,
+  VERIFICATION_CODE_EXPIRED_MESSAGE,
+} from './verificationMeta';
 import { useModalAccent } from '../modals/modalTheme';
 
 interface VerificationCodeFormProps {
@@ -17,6 +21,8 @@ interface VerificationCodeFormProps {
   onResend: () => void;
   /** Login flows cannot resend without the password again. */
   resendable: boolean;
+  /** Tries left before the code is invalidated; supplied by the API. */
+  attemptsRemaining?: number;
 }
 
 /**
@@ -34,6 +40,7 @@ export function VerificationCodeForm({
   resendTimer,
   onResend,
   resendable,
+  attemptsRemaining = MAX_VERIFICATION_ATTEMPTS,
 }: VerificationCodeFormProps) {
   const { isDark, accent } = useModalAccent();
   const expired = countdown <= 0;
@@ -84,7 +91,7 @@ export function VerificationCodeForm({
 
       <Text fz={rem(13)} c="dimmed" ta="center" lh={1.45}>
         {expired ? (
-          'This code has expired'
+          VERIFICATION_CODE_EXPIRED_MESSAGE
         ) : (
           <>
             Code expires in{' '}
@@ -101,6 +108,25 @@ export function VerificationCodeForm({
         )}
       </Text>
 
+      <Text
+        fz={rem(13)}
+        c={attemptsRemaining <= 1 ? timerColor : 'dimmed'}
+        ta="center"
+        lh={1.45}
+        aria-live="polite"
+      >
+        Remaining attempts:{' '}
+        <Text
+          component="span"
+          fz={rem(13)}
+          fw={700}
+          c={attemptsRemaining <= 1 ? timerColor : 'var(--mantine-color-text)'}
+          style={{ fontVariantNumeric: 'tabular-nums' }}
+        >
+          {attemptsRemaining}
+        </Text>
+      </Text>
+
       {resendable && (
         <Group gap={4} justify="center" wrap="wrap">
           <Text fz={rem(13)} c="dimmed" ta="center">
@@ -111,11 +137,15 @@ export function VerificationCodeForm({
             component="button"
             type="button"
             onClick={onResend}
-            disabled={waiting || verifying}
+            disabled={waiting || verifying || resending}
             underline="never"
             fz={rem(13)}
             fw={700}
-            c="var(--mantine-color-text)"
+            c={
+              waiting || verifying || resending
+                ? 'dimmed'
+                : 'var(--mantine-color-orange-6)'
+            }
             aria-label={
               waiting
                 ? `Resend code available in ${resendTimer} seconds`
@@ -126,8 +156,8 @@ export function VerificationCodeForm({
               border: 0,
               background: 'none',
               font: 'inherit',
-              opacity: waiting || verifying ? 0.55 : 1,
-              cursor: waiting || verifying ? 'not-allowed' : 'pointer',
+              opacity: waiting || verifying || resending ? 0.55 : 1,
+              cursor: waiting || verifying || resending ? 'not-allowed' : 'pointer',
             }}
           >
             {resending ? 'Sending…' : waiting ? `Resend code (${resendTimer}s)` : 'Resend code'}

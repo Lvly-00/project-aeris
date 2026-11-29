@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, useLocation, Navigate } from 'react-router-dom';
 import {
   Anchor,
@@ -13,11 +13,23 @@ import {
 } from '@mantine/core';
 import { Envelope } from '@boxicons/react';
 import { authAPI } from '../services/api';
+import type { VerificationTimings } from '../types';
 import { VerificationCodeForm } from '../components/verification/VerificationCodeForm';
+import { useVerificationTimers } from '../components/verification/useVerificationTimers';
+import { useRetryCountdown } from '../components/verification/useRetryCountdown';
 import {
-  CODE_TTL_SECONDS,
-  RESEND_COOLDOWN_SECONDS,
+  loadAttemptsRemaining,
+  resetAttemptsRemaining,
+  saveAttemptsRemaining,
+} from '../components/verification/attemptsStore';
+import {
+  formatRetryMessage,
+  getVerificationTimings,
   maskEmail,
+  secondsUntil,
+  VERIFICATION_RETRY_SECONDS,
+  VERIFICATION_CODE_EXPIRED_MESSAGE,
+  VERIFICATION_CODE_INVALID_MESSAGE,
 } from '../components/verification/verificationMeta';
 
 /**
@@ -25,47 +37,86 @@ import {
  * Standalone page shared by PWA & Desktop (`?app=` decides the return login).
  * Requires `state.email` from ForgotPasswordPage; redirects back otherwise.
  */
+
+const ORANGE = '#FF6B00';
+
 export default function VerificationCodePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const location = useLocation();
   const app = searchParams.get('app') === 'pwa' ? 'pwa' : 'desktop';
-  const email = (location.state as { email?: string } | null)?.email ?? '';
+  const state = location.state as {
+    email?: string;
+    verification?: VerificationTimings | null;
+  } | null;
+  const email = state?.email ?? '';
 
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
-  const [expirySeconds, setExpirySeconds] = useState(CODE_TTL_SECONDS);
-  const [resendTimer, setResendTimer] = useState(RESEND_COOLDOWN_SECONDS);
-
-  useEffect(() => {
-    if (expirySeconds <= 0 && resendTimer <= 0) return;
-    const interval = setInterval(() => {
-      setExpirySeconds((s) => (s <= 0 ? 0 : s - 1));
-      setResendTimer((s) => (s <= 0 ? 0 : s - 1));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [expirySeconds, resendTimer]);
+  const [timings, setTimings] = useState<VerificationTimings | null>(
+    state?.verification ?? null
+  );
+  const attemptsKey = `password-reset:${email.toLowerCase()}`;
+  const [attemptsRemaining, setAttemptsRemaining] = useState(() =>
+    loadAttemptsRemaining(attemptsKey, timings?.expires_at)
+  );
+  const [retryUntil, setRetryUntil] = useState<number | null>(null);
+  const retrySeconds = useRetryCountdown(retryUntil);
+  const { countdown, resendTimer } = useVerificationTimers(true, timings, setTimings);
 
   const handleResend = async () => {
-    if (resendTimer > 0 || !email || resending) return;
+    /* Read the deadline now instead of the last rendered tick: the retry
+       countdown can reach zero slightly before resendTimer refreshes. */
+    if ((secondsUntil(timings?.resend_available_at) ?? 0) > 0 || !email || resending) return;
     setError('');
     setResending(true);
     try {
-      await authAPI.requestPasswordReset(email);
+      const response = await authAPI.requestPasswordReset(email);
+      const nextTimings = getVerificationTimings(response.data);
       setCode('');
-      setResendTimer(RESEND_COOLDOWN_SECONDS);
-      setExpirySeconds(CODE_TTL_SECONDS);
+      setRetryUntil(null);
+      setAttemptsRemaining(resetAttemptsRemaining(attemptsKey, nextTimings?.expires_at));
+      setTimings(nextTimings);
     } catch (err: any) {
-      setError(
-        err?.response?.data?.detail || 'Could not resend the code. Please try again.'
-      );
-      setResendTimer(0);
+      const rawRetry = Number(err?.response?.data?.retry_after);
+      const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0 ? rawRetry : 0;
+      const retryDeadline = retryAfter > 0 ? Date.now() + retryAfter * 1000 : null;
+      if (retryDeadline !== null) {
+        setRetryUntil(retryDeadline);
+        setError(formatRetryMessage(retryAfter));
+      } else {
+        setError(
+          err?.response?.data?.detail || 'Could not resend the code. Please try again.'
+        );
+      }
+      /* Keep the original expiry, but allow another try as soon as the retry
+         countdown ends instead of blocking on a failed cooldown. */
+      setTimings((current) => current && {
+        ...current,
+        resend_available_at: new Date(retryDeadline ?? Date.now()).toISOString(),
+      });
     } finally {
       setResending(false);
     }
   };
+
+  /* When the retry countdown finishes, issue a fresh code: the old one is
+     exhausted server-side, so both the code and its attempt budget must reset. */
+  const resendRef = useRef(handleResend);
+  resendRef.current = handleResend;
+  const handledRetryRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (retryUntil === null || retrySeconds > 0) return;
+    if (handledRetryRef.current === retryUntil) return;
+    handledRetryRef.current = retryUntil;
+    setRetryUntil(null);
+    setCode('');
+    setError('');
+    resendRef.current();
+  }, [retryUntil, retrySeconds]);
 
   const handleVerifyCode = async () => {
     setError('');
@@ -73,17 +124,44 @@ export default function VerificationCodePage() {
       setError('Enter the 6-digit verification code.');
       return;
     }
+    if ((secondsUntil(timings?.expires_at) ?? 0) <= 0) {
+      setError(VERIFICATION_CODE_EXPIRED_MESSAGE);
+      return;
+    }
     setLoading(true);
     try {
       await authAPI.verifyPasswordResetCode(email, code);
       navigate(`/reset-password?app=${app}`, { state: { email, code } });
     } catch (err: any) {
-      if (expirySeconds <= 0) {
-        setError('This code has expired. Request a new one.');
+      const remaining = err?.response?.data?.attempts_remaining;
+      if (typeof remaining === 'number') {
+        setAttemptsRemaining(remaining);
+        saveAttemptsRemaining(attemptsKey, remaining, timings?.expires_at);
+      }
+
+      // DRF renders retry_after as a string; guard against a missing value.
+      const rawRetry = Number(err?.response?.data?.retry_after);
+      const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0
+        ? rawRetry
+        : remaining === 0 ? VERIFICATION_RETRY_SECONDS : 0;
+
+      if (retryAfter > 0) {
+        const until = Date.now() + retryAfter * 1000;
+        setRetryUntil(until);
+        /* Keep the resend control in step with the countdown. */
+        setTimings((current) => current && {
+          ...current,
+          resend_available_at: new Date(until).toISOString(),
+        });
+        setError(formatRetryMessage(retryAfter));
+        return;
+      }
+
+      setRetryUntil(null);
+      if ((secondsUntil(timings?.expires_at) ?? 0) <= 0) {
+        setError(VERIFICATION_CODE_EXPIRED_MESSAGE);
       } else {
-        setError(
-          err?.response?.data?.detail ?? 'Invalid or expired verification code.'
-        );
+        setError(err?.response?.data?.detail ?? VERIFICATION_CODE_INVALID_MESSAGE);
       }
     } finally {
       setLoading(false);
@@ -96,7 +174,7 @@ export default function VerificationCodePage() {
   }
 
   const isPwa = app === 'pwa';
-  const expired = expirySeconds <= 0;
+  const expired = countdown <= 0;
 
   const panel = (
     <Stack align="center" gap="md" w="100%">
@@ -139,19 +217,20 @@ export default function VerificationCodePage() {
         <VerificationCodeForm
           code={code}
           onCodeChange={setCode}
-          error={error}
+          error={retryUntil !== null ? formatRetryMessage(retrySeconds) : error}
           verifying={loading}
           resending={resending}
-          countdown={expirySeconds}
+          countdown={countdown}
           resendTimer={resendTimer}
           onResend={handleResend}
           resendable
+          attemptsRemaining={attemptsRemaining}
         />
       </Box>
 
       <Button
         fullWidth
-        h={46}
+        h={54}
         radius="md"
         color="orange"
         fz={rem(15)}
@@ -167,12 +246,12 @@ export default function VerificationCodePage() {
         component="button"
         type="button"
         onClick={() => navigate(app === 'pwa' ? '/login' : '/desktop/login', { replace: true })}
-        c="dimmed"
-        fz={rem(13)}
+        c={ORANGE}
+        fz="sm"
         fw={600}
         underline="never"
       >
-        Back to sign in
+        Back to Log in
       </Anchor>
     </Stack>
   );

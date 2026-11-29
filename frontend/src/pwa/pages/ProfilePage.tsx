@@ -222,11 +222,12 @@ export default function ProfilePage() {
         opened={twoFAModalOpened}
         onClose={() => setTwoFAModalOpened(false)}
         email={user.email}
-        onSendCode={async () => { await authAPI.send2FACode(); }}
+        onSendCode={async () => (await authAPI.send2FACode()).data}
         onVerify={async (code) => { await authAPI.verify2FACode(code); }}
         onVerified={fetchProfile}
         title="Confirm it's you"
         subtitle={twoFAIntent === 'disable' ? '2FA has been disabled.' : '2FA has been enabled. You will need to verify your identity on future logins.'}
+        attemptsScope="2fa-toggle"
         verifyLabel={twoFAIntent === 'disable' ? 'Disable 2FA' : 'Enable 2FA'}
       />
 

@@ -2,13 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { Box, Button, Group, Modal, Stack, Text, ThemeIcon, rem } from '@mantine/core';
 import { Check, Envelope } from '@boxicons/react';
 
+import type { VerificationTimings } from '../types';
 import { VerificationCodeForm } from './verification/VerificationCodeForm';
 import { VerificationCodeSending } from './verification/VerificationCodeSending';
 import { VerificationCodeSuccess } from './verification/VerificationCodeSuccess';
+import { useVerificationTimers } from './verification/useVerificationTimers';
+import { useRetryCountdown } from './verification/useRetryCountdown';
 import {
-  CODE_TTL_SECONDS,
-  RESEND_COOLDOWN_SECONDS,
+  loadAttemptsRemaining,
+  resetAttemptsRemaining,
+  saveAttemptsRemaining,
+} from './verification/attemptsStore';
+import {
+  formatRetryMessage,
+  getVerificationTimings,
   maskEmail,
+  secondsUntil,
+  VERIFICATION_RETRY_SECONDS,
+  VERIFICATION_CODE_INVALID_MESSAGE,
 } from './verification/verificationMeta';
 
 export interface VerificationCodeModalProps {
@@ -16,7 +27,8 @@ export interface VerificationCodeModalProps {
   onClose: () => void;
   onVerified: () => void;
   email: string;
-  onSendCode: () => Promise<void>;
+  /** Must return the issuance response body so the clock uses server time. */
+  onSendCode: () => Promise<unknown>;
   onVerify: (code: string) => Promise<void>;
   title?: string;
   subtitle?: string;
@@ -30,11 +42,16 @@ export interface VerificationCodeModalProps {
   autoRedirectMs?: number;
   /**
    * The code was already sent before the modal opened (the login endpoint
-   * sends it), so opening must not request another one.
+   * sends it), so opening must not request another one. Its deadlines come
+   * from `initialTimings`.
    */
   codeSentOnOpen?: boolean;
   /** Hide the resend control when the app cannot send another code. */
   resendable?: boolean;
+  /** Deadlines returned by the login request that already sent the code. */
+  initialTimings?: VerificationTimings | null;
+  /** Keeps attempts separate when more than one flow uses the same email. */
+  attemptsScope?: string;
 }
 
 /**
@@ -56,16 +73,27 @@ export default function VerificationCodeModal({
   autoRedirectMs = 0,
   codeSentOnOpen = false,
   resendable = true,
+  initialTimings = null,
+  attemptsScope = 'verification',
 }: VerificationCodeModalProps) {
+  const attemptsKey = `${attemptsScope}:${email.toLowerCase()}`;
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(!codeSentOnOpen);
   const [resending, setResending] = useState(false);
-  const [countdown, setCountdown] = useState(CODE_TTL_SECONDS);
-  const [resendTimer, setResendTimer] = useState(RESEND_COOLDOWN_SECONDS);
+  const [attemptsRemaining, setAttemptsRemaining] = useState(() =>
+    loadAttemptsRemaining(attemptsKey, initialTimings?.expires_at)
+  );
   const [verified, setVerified] = useState(false);
-  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [timings, setTimings] = useState<VerificationTimings | null>(null);
+  const [retryUntil, setRetryUntil] = useState<number | null>(null);
+  const retrySeconds = useRetryCountdown(retryUntil);
+  const { countdown, resendTimer } = useVerificationTimers(
+    opened && !verified,
+    timings,
+    setTimings,
+  );
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const onVerifiedRef = useRef(onVerified);
@@ -81,72 +109,98 @@ export default function VerificationCodeModal({
     };
   }, [verified, autoRedirectMs]);
 
-  const startCountdown = () => {
-    if (timerRef.current) clearInterval(timerRef.current);
-    setCountdown(CODE_TTL_SECONDS);
-    setResendTimer(RESEND_COOLDOWN_SECONDS);
-    timerRef.current = setInterval(() => {
-      setCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
-      setResendTimer((prev) => (prev <= 0 ? 0 : prev - 1));
-    }, 1000);
-  };
-
   useEffect(() => {
     if (!opened) return;
 
     setCode('');
     setError('');
+    setRetryUntil(null);
     setLoading(false);
     setResending(false);
+    setAttemptsRemaining(loadAttemptsRemaining(attemptsKey, initialTimings?.expires_at));
     setVerified(false);
+    setTimings(getVerificationTimings(initialTimings));
 
     if (codeSentOnOpen) {
-      /* The code is already in the inbox: just run its clock. */
+      /* The login response already sent the code and supplied its deadlines. */
       setSending(false);
-      startCountdown();
-      return () => {
-        if (timerRef.current) clearInterval(timerRef.current);
-      };
+      return;
     }
 
     setSending(true);
     (async () => {
       try {
-        await onSendCode();
-        startCountdown();
+        const payload = await onSendCode();
+        const nextTimings = getVerificationTimings(payload);
+        setTimings(nextTimings);
+        /* A new code comes with a fresh attempt budget. */
+        setAttemptsRemaining(resetAttemptsRemaining(attemptsKey, nextTimings?.expires_at));
       } catch {
         setError('We could not send the verification code. Please try again.');
-        /* Nothing is in the inbox yet: no clock to run, and no cooldown to
-           wait out before the person retries. */
-        setCountdown(0);
-        setResendTimer(0);
+        /* Nothing is in the inbox yet: no clock to run. */
+        setTimings(null);
       } finally {
         setSending(false);
       }
     })();
-
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current);
-    };
     // The code is requested once per open, not on every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opened]);
 
   const handleResend = async () => {
-    if (resendTimer > 0 || resending) return;
+    /* The retry countdown can hit zero before resendTimer's next tick, so
+       check the server deadline rather than the last rendered value. */
+    if ((secondsUntil(timings?.resend_available_at) ?? 0) > 0 || resending) return;
     setError('');
     setResending(true);
     try {
-      await onSendCode();
+      const payload = await onSendCode();
+      const nextTimings = getVerificationTimings(payload);
       setCode('');
-      startCountdown();
-    } catch {
-      setError('We could not send a new code. Please try again.');
-      setResendTimer(0);
+      setRetryUntil(null);
+      setAttemptsRemaining(resetAttemptsRemaining(attemptsKey, nextTimings?.expires_at));
+      setTimings(nextTimings);
+    } catch (err: any) {
+      const rawRetry = Number(err?.response?.data?.retry_after);
+      const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0 ? rawRetry : 0;
+      const retryDeadline = retryAfter > 0 ? Date.now() + retryAfter * 1000 : null;
+      if (retryDeadline !== null) {
+        setRetryUntil(retryDeadline);
+        setError(formatRetryMessage(retryAfter));
+      } else {
+        setError('We could not send a new code. Please try again.');
+      }
+      /* No new code was issued, so keep the original expiry and allow another
+         try as soon as any server retry window ends. */
+      setTimings((current) => current && {
+        ...current,
+        resend_available_at: new Date(retryDeadline ?? Date.now()).toISOString(),
+      });
     } finally {
       setResending(false);
     }
   };
+
+  /* Finishing the retry countdown means the old code is exhausted. Request a
+     new one so the code and the remaining-attempt count both start over. */
+  const resendRef = useRef(handleResend);
+  resendRef.current = handleResend;
+  const handledRetryRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (retryUntil === null || retrySeconds > 0) return;
+    if (handledRetryRef.current === retryUntil) return;
+    handledRetryRef.current = retryUntil;
+    setRetryUntil(null);
+    setCode('');
+    setError('');
+    if (!resendable) {
+      // Login 2FA cannot issue another code without the password.
+      onClose();
+      return;
+    }
+    resendRef.current();
+  }, [retryUntil, retrySeconds, resendable, onClose]);
 
   const handleVerify = async () => {
     setError('');
@@ -159,9 +213,32 @@ export default function VerificationCodeModal({
     try {
       await onVerify(code);
       setVerified(true);
-      if (timerRef.current) clearInterval(timerRef.current);
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Invalid or expired verification code.');
+      const remaining = err?.response?.data?.attempts_remaining;
+      if (typeof remaining === 'number') {
+        setAttemptsRemaining(remaining);
+        saveAttemptsRemaining(attemptsKey, remaining, timings?.expires_at);
+      }
+
+      // DRF renders retry_after as a string; guard against a missing value.
+      const rawRetry = Number(err?.response?.data?.retry_after);
+      const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0
+        ? rawRetry
+        : remaining === 0 ? VERIFICATION_RETRY_SECONDS : 0;
+
+      if (retryAfter > 0) {
+        const until = Date.now() + retryAfter * 1000;
+        setRetryUntil(until);
+        setTimings((current) => current && {
+          ...current,
+          resend_available_at: new Date(until).toISOString(),
+        });
+        setError(formatRetryMessage(retryAfter));
+        return;
+      }
+
+      setRetryUntil(null);
+      setError(err?.response?.data?.detail || VERIFICATION_CODE_INVALID_MESSAGE);
     } finally {
       setLoading(false);
     }
@@ -169,7 +246,6 @@ export default function VerificationCodeModal({
 
   const handleClose = () => {
     if (loading) return;
-    if (timerRef.current) clearInterval(timerRef.current);
     if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
     onClose();
   };
@@ -238,13 +314,14 @@ export default function VerificationCodeModal({
             <VerificationCodeForm
               code={code}
               onCodeChange={setCode}
-              error={error}
+              error={retryUntil !== null ? formatRetryMessage(retrySeconds) : error}
               verifying={loading}
               resending={resending}
               countdown={countdown}
               resendTimer={resendTimer}
               onResend={handleResend}
               resendable={resendable}
+              attemptsRemaining={attemptsRemaining}
             />
           )}
         </Box>
