@@ -13,6 +13,7 @@ import { User } from '../../shared/types';
 import EditProfileModal from '../../shared/components/profile/EditNameModal';
 import ChangePasswordModal from '../../shared/components/profile/ChangePasswordModal';
 import ChangeEmailModal from '../../shared/components/profile/ChangeEmailModal';
+import ProfilePictureReviewModal from '../../shared/components/profile/ProfilePictureReviewModal';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 import NotificationPermissionModal from '../../shared/components/NotificationPermissionModal';
 import TermsAndConditionsModal from '../../shared/components/TermsAndConditionsModal';
@@ -26,6 +27,8 @@ export default function ProfilePage() {
   const [updatingField, setUpdatingField] = useState<string | null>(null);
   const [userData, setUserData] = useState<User | null>(null);
   const fileResetRef = useRef<() => void | null>(null);
+  const [pictureReviewOpened, setPictureReviewOpened] = useState(false);
+  const [pendingPicture, setPendingPicture] = useState<File | null>(null);
 
   // Modals
   const [editOpened, setEditOpened] = useState(false);
@@ -90,7 +93,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handlePictureUpload = async (file: File | null) => {
+  const handlePictureSelect = (file: File | null) => {
     if (!file) return;
     const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
     if (!allowed.includes(file.type)) {
@@ -101,6 +104,13 @@ export default function ProfilePage() {
       alert('Profile picture exceeds the maximum allowed file size (5 MB).');
       return;
     }
+    setPendingPicture(file);
+    setPictureReviewOpened(true);
+    /* Let the same file be chosen again if the person cancels the review. */
+    fileResetRef.current?.();
+  };
+
+  const handlePictureConfirmed = async (file: File) => {
     setUpdatingField('profile_picture');
     try {
       const formData = new FormData();
@@ -108,6 +118,8 @@ export default function ProfilePage() {
       const res = await authAPI.updateProfile(formData);
       setUserData(res.data);
       setUser(res.data);
+      setPictureReviewOpened(false);
+      setPendingPicture(null);
     } catch (err) {
       console.error('Upload failed', err);
     } finally {
@@ -218,7 +230,7 @@ export default function ProfilePage() {
                 <FileButton
                   resetRef={fileResetRef as any}
                   accept="image/jpeg,image/png,image/webp"
-                  onChange={handlePictureUpload}
+                  onChange={handlePictureSelect}
                 >
                   {(props) => (
                     <Box
@@ -505,6 +517,17 @@ export default function ProfilePage() {
 
       <TermsAndConditionsModal opened={termsOpened} onClose={() => setTermsOpened(false)} />
       <PrivacyPolicyModal opened={privacyOpened} onClose={() => setPrivacyOpened(false)} />
+
+      <ProfilePictureReviewModal
+        opened={pictureReviewOpened}
+        file={pendingPicture}
+        uploading={updatingField === 'profile_picture'}
+        onClose={() => {
+          setPictureReviewOpened(false);
+          setPendingPicture(null);
+        }}
+        onConfirm={handlePictureConfirmed}
+      />
     </Container>
   );
 }

@@ -23,6 +23,8 @@ interface AppModalProps {
   closeOnClickOutside?: boolean;
   closeOnEscape?: boolean;
   zIndex?: number;
+  /** Keep the body scrolling, or let a short modal grow to fit its content. */
+  scrollable?: boolean;
 }
 
 /**
@@ -41,6 +43,7 @@ export function AppModal({
   closeOnClickOutside = true,
   closeOnEscape = true,
   zIndex,
+  scrollable = true,
 }: AppModalProps) {
   /* A dialog with nothing under its header should not carry an empty band of
      padding between the two pinned edges. */
@@ -81,8 +84,10 @@ export function AppModal({
             /* Never wider than the phone it is on, never taller than a sheet:
                the cap below keeps a long document from filling the screen. */
             maxWidth: `min(${MODAL_WIDTHS[size]}px, calc(100vw - 1.5rem))`,
-            maxHeight: `min(${MODAL_MAX_HEIGHTS[size]}px, calc(100dvh - 4rem))`,
-            overflow: 'hidden',
+            maxHeight: scrollable
+              ? `min(${MODAL_MAX_HEIGHTS[size]}px, calc(100dvh - 4rem))`
+              : 'none',
+            overflow: scrollable ? 'hidden' : 'visible',
             border: '1px solid var(--mantine-color-default-border)',
             backgroundColor: 'var(--mantine-color-body)',
             color: 'var(--mantine-color-text)',
@@ -98,7 +103,7 @@ export function AppModal({
             flex: '1 1 auto',
             minHeight: 0,
             padding: 0,
-            overflow: 'hidden',
+            overflow: scrollable ? 'hidden' : 'visible',
           }}
         >
           {header}
@@ -111,8 +116,8 @@ export function AppModal({
               style={{
                 flex: '1 1 auto',
                 minHeight: 0,
-                overflowY: 'auto',
-                overscrollBehavior: 'contain',
+                overflowY: scrollable ? 'auto' : 'visible',
+                overscrollBehavior: scrollable ? 'contain' : undefined,
                 backgroundColor: 'var(--mantine-color-body)',
               }}
             >

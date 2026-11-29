@@ -6,6 +6,7 @@ import type { User } from '../../shared/types';
 import EditProfileModal from '../../shared/components/profile/EditNameModal';
 import ChangePasswordModal from '../../shared/components/profile/ChangePasswordModal';
 import ChangeEmailModal from '../../shared/components/profile/ChangeEmailModal';
+import ProfilePictureReviewModal from '../../shared/components/profile/ProfilePictureReviewModal';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 import NotificationPermissionModal from '../../shared/components/NotificationPermissionModal';
 import TermsAndConditionsModal from '../../shared/components/TermsAndConditionsModal';
@@ -23,6 +24,8 @@ export default function ProfilePage() {
   const [updatingField, setUpdatingField] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [pictureReviewOpened, setPictureReviewOpened] = useState(false);
+  const [pendingPicture, setPendingPicture] = useState<File | null>(null);
   const { logout, setUser: setAuthUser } = useAuth();
   const { accent } = useProfileAccent();
 
@@ -92,7 +95,7 @@ export default function ProfilePage() {
     }
   };
 
-  const handlePictureUpload = async (file: File) => {
+  const handlePictureSelect = async (file: File) => {
     setPhotoError(null);
 
     const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -105,6 +108,11 @@ export default function ProfilePage() {
       return;
     }
 
+    setPendingPicture(file);
+    setPictureReviewOpened(true);
+  };
+
+  const handlePictureConfirmed = async (file: File) => {
     setUploading(true);
     try {
       const formData = new FormData();
@@ -112,6 +120,8 @@ export default function ProfilePage() {
       const res = await authAPI.updateProfile(formData);
       setUser(res.data);
       setAuthUser(res.data);
+      setPictureReviewOpened(false);
+      setPendingPicture(null);
     } catch (err) {
       console.error('Upload failed', err);
       setPhotoError('Couldn’t upload your photo. Check your connection and try again.');
@@ -152,7 +162,7 @@ export default function ProfilePage() {
             user={user}
             uploading={uploading}
             photoError={photoError}
-            onPictureSelect={handlePictureUpload}
+            onPictureSelect={handlePictureSelect}
           />
 
           <PersonalInformationSection
@@ -239,6 +249,17 @@ export default function ProfilePage() {
 
       <TermsAndConditionsModal opened={termsOpened} onClose={() => setTermsOpened(false)} />
       <PrivacyPolicyModal opened={privacyOpened} onClose={() => setPrivacyOpened(false)} />
+
+      <ProfilePictureReviewModal
+        opened={pictureReviewOpened}
+        file={pendingPicture}
+        uploading={uploading}
+        onClose={() => {
+          setPictureReviewOpened(false);
+          setPendingPicture(null);
+        }}
+        onConfirm={handlePictureConfirmed}
+      />
     </>
   );
 }
