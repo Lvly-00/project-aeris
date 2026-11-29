@@ -1,11 +1,12 @@
 import React from 'react';
 import {
-  Modal, Stack, Group, TextInput, PasswordInput, Select, Button, Box,
+  Modal, Stack, Group, TextInput, Select, Button, Box,
   Title, ActionIcon, Text
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { Envelope, Edit, Lock, ShieldAlt, User,  UserPlus, X } from '@boxicons/react';
 import PasswordRequirements from '../../../shared/components/PasswordRequirements';
+import NoCopyPasswordInput from '../../../shared/components/NoCopyPasswordInput';
 import { validatePassword } from '../../../shared/utils/password';
 
 const ORANGE = '#FF6B00';
@@ -183,7 +184,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                         {!isEdit && !isView && (
                             <Group grow align="flex-start">
                                 <Stack gap="sm">
-                                    <PasswordInput
+                                    <NoCopyPasswordInput
                                         label={
                                             <Text size="sm" fw={700} mb={5}>
                                                 Password <span style={{ color: 'red' }}>*</span>
@@ -201,7 +202,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                         <PasswordRequirements password={form.values.password} />
                                     </Box>
                                 </Stack>
-                                <PasswordInput
+                                <NoCopyPasswordInput
                                     label={
                                         <Text size="sm" fw={700} mb={5}>
                                             Confirm Password <span style={{ color: 'red' }}>*</span>

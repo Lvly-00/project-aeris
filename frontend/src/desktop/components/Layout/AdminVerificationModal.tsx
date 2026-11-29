@@ -1,5 +1,6 @@
-import { Modal, PasswordInput, Button, Text, Stack, Group, Box, Title, ActionIcon, Divider } from '@mantine/core';
+import { Modal, Button, Text, Stack, Group, Box, Title, ActionIcon, Divider } from '@mantine/core';
 import { Lock, User, X } from '@boxicons/react';
+import NoCopyPasswordInput from '../../../shared/components/NoCopyPasswordInput';
 
 const ORANGE = '#FF6B00';
 
@@ -65,7 +66,7 @@ export function AdminVerificationModal({
       <Divider my="lg" />
 
       <Stack gap="lg">
-        <PasswordInput
+        <NoCopyPasswordInput
           label={
             <Text size="sm" fw={600} mb={5}>
               Password <span style={{ color: 'red' }}>*</span>

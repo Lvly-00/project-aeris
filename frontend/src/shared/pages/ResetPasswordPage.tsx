@@ -4,7 +4,6 @@ import {
     Paper,
     Title,
     Text,
-    PasswordInput,
     Button,
     Alert,
     Stack,
@@ -20,6 +19,7 @@ import { authAPI } from '../services/api';
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import { validatePassword } from '../utils/password';
 import PasswordRequirements from '../components/PasswordRequirements';
+import NoCopyPasswordInput from '../components/NoCopyPasswordInput';
 import SuccessModal from '../components/status/SuccessModal';
 
 const ORANGE = '#FF6B00';
@@ -127,7 +127,7 @@ export default function ResetPasswordPage() {
 
             <form style={{ width: '100%' }} onSubmit={form.onSubmit(handleSubmit)}>
                 <Stack gap="md">
-                    <PasswordInput
+                    <NoCopyPasswordInput
                         label="Password *"
                         placeholder="Enter Password"
                         radius="md"
@@ -146,7 +146,7 @@ export default function ResetPasswordPage() {
                         <PasswordRequirements password={form.values.password} />
                     </Box>
 
-                    <PasswordInput
+                    <NoCopyPasswordInput
                         label="Confirm Password *"
                         placeholder="Confirm Password"
                         radius="md"

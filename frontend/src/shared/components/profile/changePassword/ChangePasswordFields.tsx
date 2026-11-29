@@ -1,7 +1,8 @@
-import { Box, PasswordInput, Stack } from '@mantine/core';
+import { Box, Stack } from '@mantine/core';
 import { Lock } from '@boxicons/react';
 
 import PasswordRequirements from '../../PasswordRequirements';
+import NoCopyPasswordInput from '../../NoCopyPasswordInput';
 import { ModalFieldLabel } from '../../modals/ModalFieldLabel';
 import { useModalAccent } from '../../modals/modalTheme';
 
@@ -32,7 +33,7 @@ export function ChangePasswordFields({
 
   return (
     <Stack gap="md">
-      <PasswordInput
+      <NoCopyPasswordInput
         label={<ModalFieldLabel required>Current password</ModalFieldLabel>}
         placeholder="Enter your current password"
         value={currentPassword}
@@ -46,7 +47,7 @@ export function ChangePasswordFields({
       />
 
       <Box>
-        <PasswordInput
+        <NoCopyPasswordInput
           label={<ModalFieldLabel required>New password</ModalFieldLabel>}
           placeholder="Enter a new password"
           value={newPassword}
@@ -64,7 +65,7 @@ export function ChangePasswordFields({
         </Box>
       </Box>
 
-      <PasswordInput
+      <NoCopyPasswordInput
         label={<ModalFieldLabel required>Confirm new password</ModalFieldLabel>}
         placeholder="Re-enter your new password"
         value={confirmPassword}

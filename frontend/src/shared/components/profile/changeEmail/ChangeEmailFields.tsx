@@ -1,7 +1,8 @@
-import { PasswordInput, Stack, TextInput } from '@mantine/core';
+import { Stack, TextInput } from '@mantine/core';
 import { Envelope, Lock } from '@boxicons/react';
 
 import { ModalFieldLabel } from '../../modals/ModalFieldLabel';
+import NoCopyPasswordInput from '../../NoCopyPasswordInput';
 import { useModalAccent } from '../../modals/modalTheme';
 
 interface ChangeEmailFieldsProps {
@@ -39,7 +40,7 @@ export function ChangeEmailFields({
         leftSection={<Envelope width={17} height={17} color={accent} />}
       />
 
-      <PasswordInput
+      <NoCopyPasswordInput
         label={<ModalFieldLabel required>Current password</ModalFieldLabel>}
         placeholder="Enter your password to confirm"
         value={password}

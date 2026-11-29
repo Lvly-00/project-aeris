@@ -4,7 +4,6 @@ import {
   Paper,
   Text,
   TextInput,
-  PasswordInput,
   Button,
   Alert,
   Stack,
@@ -24,6 +23,7 @@ import { AUTH_MESSAGES, mapLoginError } from '../../shared/utils/authErrors';
 import { clearTokens } from '../../shared/utils/tokenStorage';
 import type { VerificationTimings } from '../../shared/types';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
+import NoCopyPasswordInput from '../../shared/components/NoCopyPasswordInput';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -191,7 +191,7 @@ export default function LoginPage() {
                 }}
               />
 
-              <PasswordInput
+              <NoCopyPasswordInput
                 label="Password"
                 placeholder="Enter your password"
                 size="md"
