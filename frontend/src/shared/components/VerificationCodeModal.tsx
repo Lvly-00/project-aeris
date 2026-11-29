@@ -25,11 +25,12 @@ import {
 export interface VerificationCodeModalProps {
   opened: boolean;
   onClose: () => void;
-  onVerified: () => void;
   email: string;
   /** Must return the issuance response body so the clock uses server time. */
   onSendCode: () => Promise<unknown>;
-  onVerify: (code: string) => Promise<void>;
+  /** Resolves with the verification result, which is handed to `onVerified`. */
+  onVerify: (code: string) => Promise<unknown>;
+  onVerified: (verificationResult: unknown) => void | Promise<void>;
   title?: string;
   subtitle?: string;
   verifyLabel?: string;
@@ -95,14 +96,36 @@ export default function VerificationCodeModal({
     setTimings,
   );
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const verificationResultRef = useRef<unknown>(null);
+  const [continuing, setContinuing] = useState(false);
+  const continuingRef = useRef(false);
 
   const onVerifiedRef = useRef(onVerified);
   onVerifiedRef.current = onVerified;
 
+  /* The success step is only a prompt: nothing behind the modal changes until
+     this runs, whether from Continue or the auto-redirect timer. */
+  const finishVerification = async () => {
+    if (continuingRef.current) return;
+    continuingRef.current = true;
+    setContinuing(true);
+    setError('');
+    try {
+      await onVerifiedRef.current(verificationResultRef.current);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || 'We could not finish. Please try again.');
+    } finally {
+      continuingRef.current = false;
+      setContinuing(false);
+    }
+  };
+  const finishRef = useRef(finishVerification);
+  finishRef.current = finishVerification;
+
   /* Auto-redirect to the next step after successful verification. */
   useEffect(() => {
     if (!verified || autoRedirectMs <= 0) return;
-    const id = setTimeout(() => onVerifiedRef.current(), autoRedirectMs);
+    const id = setTimeout(() => finishRef.current(), autoRedirectMs);
     redirectTimerRef.current = id;
     return () => {
       if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
@@ -117,6 +140,9 @@ export default function VerificationCodeModal({
     setRetryUntil(null);
     setLoading(false);
     setResending(false);
+    setContinuing(false);
+    continuingRef.current = false;
+    verificationResultRef.current = null;
     setAttemptsRemaining(loadAttemptsRemaining(attemptsKey, initialTimings?.expires_at));
     setVerified(false);
     setTimings(getVerificationTimings(initialTimings));
@@ -211,7 +237,8 @@ export default function VerificationCodeModal({
 
     setLoading(true);
     try {
-      await onVerify(code);
+      const result = await onVerify(code);
+      verificationResultRef.current = result;
       setVerified(true);
     } catch (err: any) {
       const remaining = err?.response?.data?.attempts_remaining;
@@ -245,7 +272,7 @@ export default function VerificationCodeModal({
   };
 
   const handleClose = () => {
-    if (loading) return;
+    if (loading || continuing) return;
     if (redirectTimerRef.current) clearTimeout(redirectTimerRef.current);
     onClose();
   };
@@ -262,8 +289,8 @@ export default function VerificationCodeModal({
       radius="lg"
       padding={0}
       withCloseButton={false}
-      closeOnClickOutside={!loading}
-      closeOnEscape={!loading}
+      closeOnClickOutside={!loading && !continuing}
+      closeOnEscape={!loading && !continuing}
       aria-label={heading}
       zIndex={1100}
       yOffset="1rem"
@@ -326,6 +353,12 @@ export default function VerificationCodeModal({
           )}
         </Box>
 
+        {verified && error && (
+          <Text fz="sm" c="red" ta="center" mt="sm">
+            {error}
+          </Text>
+        )}
+
         <Group grow gap="sm" mt="xl" w="100%" wrap="nowrap">
           <Button
             variant="default"
@@ -333,7 +366,7 @@ export default function VerificationCodeModal({
             radius="md"
             fw={600}
             onClick={handleClose}
-            disabled={loading}
+            disabled={loading || continuing}
             styles={{
               root: {
                 borderColor: 'var(--mantine-color-default-border)',
@@ -351,9 +384,9 @@ export default function VerificationCodeModal({
             color="orange"
             fw={700}
             style={{ fontSize: rem(16) }}
-            loading={loading}
-            disabled={!verified && (sending || countdown <= 0 || code.length < 6)}
-            onClick={verified ? onVerified : handleVerify}
+            loading={loading || continuing}
+            disabled={continuing || (!verified && (sending || countdown <= 0 || code.length < 6))}
+            onClick={verified ? finishVerification : handleVerify}
           >
             {verified ? 'Continue' : verifyLabel}
           </Button>

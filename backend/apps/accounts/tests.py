@@ -332,3 +332,80 @@ class VerificationCodeMessageTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
         self.assertRetryCountdown(response)
+
+
+class TwoFactorDeferredActivationTests(APITestCase):
+    """A correct code is not applied until the user confirms the next step."""
+
+    @classmethod
+    def setUpTestData(cls):
+        role, _ = Role.objects.get_or_create(name="CCTV Chief")
+        cls.user = User.objects.create_user(
+            email="deferred-2fa@example.com",
+            password=PASSWORD,
+            first_name="Deferred",
+            last_name="TwoFactor",
+            role=role,
+            two_factor_enabled=False,
+        )
+
+    def setUp(self):
+        cache.clear()
+        self.client.force_authenticate(self.user)
+        self.code = TwoFactorCode.objects.create(
+            user=self.user,
+            code_hash=_hash_code("123456"),
+            expires_at=timezone.now() + timedelta(seconds=300),
+        )
+
+    def post_verify(self):
+        return self.client.post(
+            "/api/accounts/2fa/verify/", {"code": "123456"}, format="json"
+        )
+
+    def post_confirm(self):
+        return self.client.post("/api/accounts/2fa/confirm/", {}, format="json")
+
+    def test_verify_only_marks_the_code_verified(self):
+        response = self.post_verify()
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["requires_confirmation"])
+        self.assertFalse(response.data["two_factor_enabled"])
+
+        self.user.refresh_from_db()
+        self.code.refresh_from_db()
+        self.assertFalse(self.user.two_factor_enabled)
+        self.assertTrue(self.code.verified)
+        self.assertFalse(self.code.is_used)
+
+    def test_confirm_after_verify_applies_the_toggle(self):
+        self.post_verify()
+
+        response = self.post_confirm()
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["two_factor_enabled"])
+
+        self.user.refresh_from_db()
+        self.code.refresh_from_db()
+        self.assertTrue(self.user.two_factor_enabled)
+        self.assertTrue(self.code.is_used)
+
+    def test_confirm_without_verify_does_not_apply_the_toggle(self):
+        response = self.post_confirm()
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.two_factor_enabled)
+
+    def test_confirm_cannot_be_replayed(self):
+        self.post_verify()
+        self.post_confirm()
+
+        response = self.post_confirm()
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.two_factor_enabled)

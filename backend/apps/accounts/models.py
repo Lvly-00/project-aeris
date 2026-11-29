@@ -181,6 +181,7 @@ class TwoFactorCode(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     expires_at = models.DateTimeField()
     attempts = models.PositiveSmallIntegerField(default=0)
+    verified = models.BooleanField(default=False)
     is_used = models.BooleanField(default=False)
 
     class Meta:

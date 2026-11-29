@@ -217,6 +217,8 @@ export const authAPI = {
     api.post('/accounts/2fa/send/'),
   verify2FACode: (code: string) =>
     api.post('/accounts/2fa/verify/', { code }),
+  confirm2FA: () =>
+    api.post('/accounts/2fa/confirm/'),
   getUsers: () =>
     api.get('/accounts/'),
   updateUser: (id: number, data: any) =>

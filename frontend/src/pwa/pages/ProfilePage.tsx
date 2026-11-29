@@ -40,20 +40,27 @@ export default function ProfilePage() {
   const [termsOpened, setTermsOpened] = useState(false);
   const [privacyOpened, setPrivacyOpened] = useState(false);
 
-  const fetchProfile = () => {
-    authAPI
-      .getProfile()
-      .then((res) => {
-        setUser(res.data);
-        /* Keep the shell's tab avatar in step with the saved profile. */
-        setAuthUser(res.data);
-      })
-      .catch((err) => console.error(err));
+  const fetchProfile = async () => {
+    try {
+      const res = await authAPI.getProfile();
+      setUser(res.data);
+      /* Keep the shell's tab avatar in step with the saved profile. */
+      setAuthUser(res.data);
+    } catch (err) {
+      console.error(err);
+    }
   };
 
   useEffect(() => {
     fetchProfile();
   }, []);
+
+  const handle2FAConfirmed = async () => {
+    // The code check happened earlier; the profile flag changes only here.
+    await authAPI.confirm2FA();
+    await fetchProfile();
+    setTwoFAModalOpened(false);
+  };
 
   const handleUpdate = async (field: string, value: unknown) => {
     setUpdatingField(field);
@@ -233,10 +240,12 @@ export default function ProfilePage() {
         onClose={() => setTwoFAModalOpened(false)}
         email={user.email}
         onSendCode={async () => (await authAPI.send2FACode()).data}
-        onVerify={async (code) => { await authAPI.verify2FACode(code); }}
-        onVerified={fetchProfile}
+        onVerify={async (code) => (await authAPI.verify2FACode(code)).data}
+        onVerified={handle2FAConfirmed}
         title="Confirm it's you"
-        subtitle={twoFAIntent === 'disable' ? '2FA has been disabled.' : '2FA has been enabled. You will need to verify your identity on future logins.'}
+        subtitle={twoFAIntent === 'disable'
+          ? 'Code verified. Click Continue to disable 2FA.'
+          : 'Code verified. Click Continue to enable 2FA.'}
         attemptsScope="2fa-toggle"
         verifyLabel={twoFAIntent === 'disable' ? 'Disable 2FA' : 'Enable 2FA'}
       />

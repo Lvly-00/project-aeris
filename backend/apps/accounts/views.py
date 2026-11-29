@@ -1354,8 +1354,8 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=["POST"], url_path="2fa/verify")
     def two_factor_verify(self, request):
         """
-        Verify the 6-digit code and toggle two_factor_enabled.
-        POST { "code": "123456" }
+        Verify the 6-digit code only. The profile toggle is applied by confirm,
+        after the user clicks Continue. POST { "code": "123456" }
         """
         code = (request.data.get("code") or "").strip()
         if not code or len(code) != 6 or not code.isdigit():
@@ -1428,21 +1428,61 @@ class UserViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Code is valid — consume it and toggle 2FA.
+        # Code is valid — record the identity check but leave the profile flag
+        # alone until the user explicitly confirms the next step.
+        code_obj.verified = True
+        code_obj.save(update_fields=["verified"])
+
+        # Only the reviewed code may be confirmed.
+        user.two_factor_codes.filter(is_used=False).exclude(pk=code_obj.pk).update(is_used=True)
+
+        return Response({
+            "detail": "Code verified.",
+            "two_factor_enabled": user.two_factor_enabled,
+            "requires_confirmation": True,
+        })
+
+    @action(detail=False, methods=["POST"], url_path="2fa/confirm")
+    def two_factor_confirm(self, request):
+        """
+        Apply the 2FA toggle only after an explicit Continue click. The code
+        must have passed /2fa/verify/ first.
+        """
+        user = request.user
+        code_obj = (
+            user.two_factor_codes
+            .filter(is_used=False, verified=True)
+            .order_by("-created_at")
+            .first()
+        )
+
+        if code_obj is None or code_obj.is_expired or code_obj.is_exhausted:
+            _audit_action(
+                user, request, AuditLog.Action.TWO_FACTOR_FAILED,
+                {"reason": "confirmation_expired_or_missing"},
+            )
+            return Response(
+                {"detail": VERIFICATION_CODE_EXPIRED_MESSAGE},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         code_obj.is_used = True
         code_obj.save(update_fields=["is_used"])
 
-        # Invalidate other pending codes.
+        # Invalidate any other pending codes.
         user.two_factor_codes.filter(is_used=False).update(is_used=True)
 
-        # Toggle the flag.
         user.two_factor_enabled = not user.two_factor_enabled
         user.save(update_fields=["two_factor_enabled"])
 
-        action_name = AuditLog.Action.TWO_FACTOR_ENABLED if user.two_factor_enabled else AuditLog.Action.TWO_FACTOR_DISABLED
-        _audit_action(user, request, action_name, {})
+        action_name = (
+            AuditLog.Action.TWO_FACTOR_ENABLED
+            if user.two_factor_enabled
+            else AuditLog.Action.TWO_FACTOR_DISABLED
+        )
+        _audit_action(user, request, action_name, {"phase": "confirmed"})
 
         return Response({
-            "detail": "Verification successful.",
+            "detail": "Two-factor authentication updated.",
             "two_factor_enabled": user.two_factor_enabled,
         })
