@@ -153,8 +153,7 @@ export default function ChangePasswordModal({ opened, onClose }: ChangePasswordM
         opened={successOpened}
         onClose={handleSuccessClose}
         onAction={handleSuccessClose}
-        title="Change password"
-        subtitle="Password updated"
+        title="Password Updated"
         message="Your password has been changed. You will be logged out for security."
         actionLabel="Back to log in"
       />

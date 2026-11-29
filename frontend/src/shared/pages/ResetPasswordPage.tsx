@@ -276,8 +276,7 @@ export default function ResetPasswordPage() {
                 opened={successOpened}
                 onClose={() => setSuccessOpened(false)}
                 onAction={backToLogin}
-                title="Change Password"
-                    // subtitle="Successfully!"
+                title="Password Reset Successfully"
                 message="Your password has been successfully reset. You may now log in with your new password."
                 actionLabel="Continue"
                 icon={<Check width={20} height={20} />}
