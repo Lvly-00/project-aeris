@@ -1,10 +1,11 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../shared/hooks/useAuth';
 import { LoadingOverlay } from '@mantine/core';
 
 // Layouts & Guards
 import DesktopLayout from './components/Layout/DesktopLayout';
 import { SudoProtectedRoute } from './components/common/SudoProtectedRoute';
+import { DesktopLoginSkeleton } from './components/common/DesktopLoginSkeleton';
 
 // Pages
 import LoginPage from './pages/LoginPage';
@@ -17,6 +18,24 @@ import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 
 /**
+ * Route-aware placeholder while the persisted session is being restored.
+ * The login route (including ?expired=1 after a "remember me" session times
+ * out) shows a login-shaped card instead of a bare loading overlay.
+ */
+function AuthLoadingFallback() {
+  const { pathname } = useLocation();
+  return pathname.replace(/\/+$/, '') === '/login'
+    ? <DesktopLoginSkeleton />
+    : (
+      <LoadingOverlay
+        visible
+        zIndex={1000}
+        overlayProps={{ blur: 2 }}
+      />
+    );
+}
+
+/**
  * Basic Authentication Guard
  *
  * Ensures the user is authenticated before
@@ -26,13 +45,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return (
-      <LoadingOverlay
-        visible
-        zIndex={1000}
-        overlayProps={{ blur: 2 }}
-      />
-    );
+    return <AuthLoadingFallback />;
   }
 
   if (!isAuthenticated) {
@@ -46,13 +59,7 @@ export default function DesktopRouter() {
   const { isAuthenticated, loading, user } = useAuth();
 
   if (loading) {
-    return (
-      <LoadingOverlay
-        visible
-        zIndex={1000}
-        overlayProps={{ blur: 2 }}
-      />
-    );
+    return <AuthLoadingFallback />;
   }
 
   // Barangay Tanod and CCTV Operator accounts use the mobile app only.

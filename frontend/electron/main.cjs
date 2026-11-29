@@ -41,6 +41,12 @@ const DEV_BACKEND_URL = 'http://localhost:8000';
 const DEFAULT_BUNDLE_URL = 'http://localhost:8005';
 const DEFAULT_BACKEND_URL = 'https://project-aeris-09w4.onrender.com';
 
+// Staging builds get their own user-data folder so sessions, localStorage and
+// AI config never mix with a production install on the same machine.
+if (isStagingBuild()) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'aeris-cctv-staging'));
+}
+
 let mainWindow = null;
 let tray = null;
 let aiProcess = null;
@@ -199,6 +205,19 @@ function resolveBackendUrl() {
   if (!url) url = DEFAULT_BACKEND_URL;
   if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
   return url.replace(/\/+$/, '');
+}
+
+// Staging installs are produced with `scripts\build-desktop.ps1 -Staging`.
+// They carry a distinct appId/productName and must never check or install
+// production releases from the shared GitHub update feed.
+function isStagingBuild() {
+  try {
+    const bundled = path.join(__dirname, 'server-url.json');
+    if (!fs.existsSync(bundled)) return false;
+    return JSON.parse(fs.readFileSync(bundled, 'utf-8')).staging === true;
+  } catch (_) {
+    return false;
+  }
 }
 
 // In the packaged product the AI service is expected at the local bundle
@@ -497,13 +516,31 @@ function createWindow(options = {}) {
     mainWindow.webContents.openDevTools();
   }
 
-  // F12 toggles DevTools in any build — useful for diagnosing production issues.
-  mainWindow.webContents.on('before-input-event', (_event, input) => {
-    if (input.type === 'keyDown' && input.key === 'F12') {
+  // Keyboard shortcuts. The native app menu is removed on Windows/Linux for
+  // the custom title bar, which also removes Chromium's default reload
+  // accelerator — Ctrl+R (Cmd+R on macOS) must be handled explicitly.
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat) return;
+
+    if (input.key === 'F12') {
+      event.preventDefault();
       if (mainWindow.webContents.isDevToolsOpened()) {
         mainWindow.webContents.closeDevTools();
       } else {
         mainWindow.webContents.openDevTools();
+      }
+      return;
+    }
+
+    if (
+      input.key?.toLowerCase() === 'r' &&
+      (input.control || (isMac && input.meta))
+    ) {
+      event.preventDefault();
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        writeLog('Reload requested via keyboard');
+        if (input.shift) mainWindow.webContents.reloadIgnoringCache();
+        else mainWindow.webContents.reload();
       }
     }
   });
@@ -564,6 +601,10 @@ function sendUpdateStatus(payload) {
 
 function setupAutoUpdater() {
   if (isDev) return;
+  if (isStagingBuild()) {
+    writeLog('Auto-update disabled for staging build');
+    return;
+  }
 
   // Check on demand (the Update button), download on request, and let a
   // downloaded update apply on the next normal quit if the user ignores it.
@@ -625,6 +666,13 @@ ipcMain.handle(
 ipcMain.handle('app-version', () => app.getVersion());
 
 ipcMain.handle('update:check', async () => {
+  if (isStagingBuild()) {
+    return {
+      ok: false,
+      reason: 'staging',
+      message: 'Updates are disabled in staging builds.',
+    };
+  }
   if (isDev || !app.isPackaged) {
     return {
       ok: false,
@@ -643,6 +691,9 @@ ipcMain.handle('update:check', async () => {
 ipcMain.handle('update:status', () => lastUpdateStatus);
 
 ipcMain.handle('update:download', async () => {
+  if (isStagingBuild()) {
+    return { ok: false, reason: 'staging', message: 'Updates are disabled in staging builds.' };
+  }
   try {
     await autoUpdater.downloadUpdate();
     return { ok: true };
@@ -652,6 +703,10 @@ ipcMain.handle('update:download', async () => {
 });
 
 ipcMain.on('update:install', () => {
+  if (isStagingBuild()) {
+    writeLog('Ignoring update:install in staging build');
+    return;
+  }
   // Stop the bundled AI sidecar first; quitAndInstall would otherwise leave it
   // holding the bundle port while the new version starts.
   app.isQuitting = true;
@@ -709,12 +764,14 @@ app.whenReady().then(async () => {
 
   // Quietly check once per launch so the title-bar update button can appear
   // without the user opening Settings. Failures stay in the log.
-  setTimeout(() => {
-    if (!app.isPackaged) return;
-    autoUpdater
-      .checkForUpdates()
-      .catch((err) => writeLog(`Initial update check failed: ${err?.message || err}`));
-  }, 5000);
+  if (!isStagingBuild()) {
+    setTimeout(() => {
+      if (!app.isPackaged) return;
+      autoUpdater
+        .checkForUpdates()
+        .catch((err) => writeLog(`Initial update check failed: ${err?.message || err}`));
+    }, 5000);
+  }
 
   app.on('activate', () => {
     if (mainWindow === null) createWindow();

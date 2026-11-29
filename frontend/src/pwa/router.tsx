@@ -1,10 +1,11 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../shared/hooks/useAuth'; // Your hook path
 
 // Layouts
 import { AdminLayout } from './components/Layout/AdminLayout';
 import { TanodLayout } from './components/Layout/TanodLayout';
 import { PwaShellSkeleton } from './components/Layout/PwaShellSkeleton';
+import { PwaLoginSkeleton } from './components/Layout/PwaLoginSkeleton';
 
 // Pages
 import DashboardPage from './pages/admin/DashboardPage';
@@ -19,13 +20,25 @@ import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 
 /**
+ * Route-aware placeholder while the persisted session is being restored.
+ * The login route (including ?expired=1 after a "remember me" session times
+ * out) must show the shape of the login screen, never the dashboard shell.
+ */
+function AuthLoadingFallback() {
+    const { pathname } = useLocation();
+    return pathname.replace(/\/+$/, '') === '/login'
+        ? <PwaLoginSkeleton />
+        : <PwaShellSkeleton />;
+}
+
+/**
  * Guard that checks if user is authenticated and matches the required role.
  * Role is typically a string on your User type (e.g. user.role)
  */
 function RoleGuard({ children, allowedRoles }: { children: React.ReactNode; allowedRoles: string[] }) {
     const { user, isAuthenticated, loading } = useAuth();
 
-    if (loading) return <PwaShellSkeleton />;
+    if (loading) return <AuthLoadingFallback />;
 
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
@@ -47,7 +60,7 @@ export default function PwaRouter() {
     const { isAuthenticated, user, loading } = useAuth();
 
     if (loading) {
-        return <PwaShellSkeleton />;
+        return <AuthLoadingFallback />;
     }
 
     const userRole = user?.role?.toLowerCase();
