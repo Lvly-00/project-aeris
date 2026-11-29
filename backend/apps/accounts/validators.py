@@ -2,6 +2,8 @@ import re
 
 from django.core.exceptions import ValidationError
 
+from config.field_limits import PASSWORD_MAX_LENGTH
+
 # Project-specific common-password list (FR-PP-005). Django's built-in
 # CommonPasswordValidator covers a broader list; this catches the obvious
 # AERIS-flavoured offenders (admin123, password123, qwerty123, ...).
@@ -19,11 +21,14 @@ class ComplexityPasswordValidator:
     """Enforce length + character variety (uppercase, lowercase, number, special)."""
 
     min_length = 8
+    max_length = PASSWORD_MAX_LENGTH
 
     def validate(self, password, user=None):
         errors = []
         if len(password) < self.min_length:
             errors.append(f"This password must be at least {self.min_length} characters long.")
+        if len(password) > self.max_length:
+            errors.append(f"This password must be at most {self.max_length} characters long.")
         if not re.search(r"[A-Z]", password):
             errors.append("This password must contain at least one uppercase letter.")
         if not re.search(r"[a-z]", password):
@@ -39,7 +44,8 @@ class ComplexityPasswordValidator:
         return (
             "Your password must be at least %d characters long and contain an "
             "uppercase letter, a lowercase letter, a number, and a special "
-            "character." % self.min_length
+            "character. It must be at most %d characters long."
+            % (self.min_length, self.max_length)
         )
 
 

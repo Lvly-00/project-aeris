@@ -1,5 +1,6 @@
 import logging
 from rest_framework import serializers
+from config.field_limits import LONG_TEXT_MAX_LENGTH, TEXT_MAX_LENGTH
 from .models import Notification
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,10 @@ class NotificationSerializer(serializers.ModelSerializer):
             "incident_type", "location", "evidence_image",
         ]
         read_only_fields = ["id", "created_at"]
+        extra_kwargs = {
+            "title": {"max_length": TEXT_MAX_LENGTH},
+            "message": {"max_length": LONG_TEXT_MAX_LENGTH},
+        }
 
     def get_incident_type(self, obj):
         incident = obj.incident

@@ -139,6 +139,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                     </Text>
                                 }
                                 placeholder="Juan"
+                                maxLength={100}
                                 {...form.getInputProps('first_name')}
                                 radius="md"
                                 size="md"
@@ -153,6 +154,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                     </Text>
                                 }
                                 placeholder="Dela Cruz"
+                                maxLength={100}
                                 {...form.getInputProps('last_name')}
                                 radius="md"
                                 size="md"
@@ -169,6 +171,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                 </Text>
                             }
                             placeholder="juan@example.com"
+                            maxLength={254}
                             {...form.getInputProps('email')}
                             radius="md"
                             size="md"
@@ -187,6 +190,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                             </Text>
                                         }
                                         placeholder="Enter password"
+                                        maxLength={128}
                                         {...form.getInputProps('password')}
                                         radius="md"
                                         size="md"
@@ -204,6 +208,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                         </Text>
                                     }
                                     placeholder="Re-enter password"
+                                    maxLength={128}
                                     {...form.getInputProps('password2')}
                                     radius="md"
                                     size="md"

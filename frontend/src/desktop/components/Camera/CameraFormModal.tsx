@@ -125,6 +125,7 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
               </Text>
             }
             placeholder="Enter Camera Name"
+            maxLength={200}
             {...form.getInputProps('name')}
             radius="md"
             size="md"
@@ -147,6 +148,7 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
             <Group gap="xs" align="flex-start" wrap="wrap">
               <TextInput
                 placeholder={form.values.stream_type === 'MP4' ? "Select a file..." : "rtsp://..."}
+                maxLength={255}
                 {...form.getInputProps('stream_url')}
                 radius="md"
                 size="md"
@@ -203,6 +205,7 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
               </Text>
             }
             placeholder="e.g., Barangay Hall Entrance"
+            maxLength={255}
             {...form.getInputProps('location_name')}
             radius="md"
             size="md"

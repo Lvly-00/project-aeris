@@ -32,6 +32,7 @@ export function EditNameFields({
         error={errors.first_name}
         radius="md"
         size="md"
+        maxLength={100}
         autoComplete="given-name"
         leftSection={<User width={17} height={17} color={accent} />}
       />
@@ -44,6 +45,7 @@ export function EditNameFields({
         error={errors.last_name}
         radius="md"
         size="md"
+        maxLength={100}
         autoComplete="family-name"
         leftSection={<User width={17} height={17} color={accent} />}
       />

@@ -1,6 +1,7 @@
 import logging
 from rest_framework import serializers
 from apps.lookups.models import IncidentStatus, IncidentType
+from config.field_limits import LONG_TEXT_MAX_LENGTH
 from .models import Incident
 
 logger = logging.getLogger(__name__)
@@ -39,6 +40,7 @@ class IncidentSerializer(serializers.ModelSerializer):
             # Written only by the status transition that dismisses the incident.
             "dismiss_reason", "dismiss_notes",
         ]
+        extra_kwargs = {"description": {"max_length": LONG_TEXT_MAX_LENGTH}}
 
     def get_recorded_by_name(self, obj):
         if obj.recorded_by:
@@ -67,6 +69,7 @@ class IncidentCreateSerializer(serializers.ModelSerializer):
             "incident_type", "severity", "camera", "confidence_score",
             "description", "evidence_image", "duration",
         ]
+        extra_kwargs = {"description": {"max_length": LONG_TEXT_MAX_LENGTH}}
 
     def validate_confidence_score(self, value):
         if not 0.0 <= value <= 1.0:
@@ -103,11 +106,15 @@ class IncidentListSerializer(serializers.ModelSerializer):
 
 class IncidentStatusUpdateSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=[])
-    notes = serializers.CharField(required=False, allow_blank=True)
+    notes = serializers.CharField(
+        required=False, allow_blank=True, max_length=LONG_TEXT_MAX_LENGTH
+    )
     dismiss_reason = serializers.ChoiceField(
         choices=Incident.DismissReason.choices, required=False, allow_blank=True
     )
-    dismiss_notes = serializers.CharField(required=False, allow_blank=True)
+    dismiss_notes = serializers.CharField(
+        required=False, allow_blank=True, max_length=LONG_TEXT_MAX_LENGTH
+    )
 
     def validate(self, attrs):
         if attrs.get("status") == "Dismissed":

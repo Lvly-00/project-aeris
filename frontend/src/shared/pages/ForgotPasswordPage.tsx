@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
     Paper,
@@ -15,7 +15,7 @@ import {
     rem,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { Envelope, InfoCircle, MailOpen } from '@boxicons/react';
+import { Envelope, InfoCircle } from '@boxicons/react';
 import { authAPI } from '../services/api';
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import SuccessModal from '../components/status/SuccessModal';
@@ -79,15 +79,9 @@ export default function ForgotPasswordPage() {
 
     const backToLogin = () => navigate(app === 'pwa' ? '/login' : '/desktop/login', { replace: true });
 
-    // Auto-redirect to the verification-code page 3s after the success modal
-    // is shown (a code was successfully sent to a registered account).
-    useEffect(() => {
-        if (!successOpened || !sentEmail) return;
-        const timer = setTimeout(() => {
-            navigate(`/verification-code?app=${app}`, { state: { email: sentEmail } });
-        }, 3000);
-        return () => clearTimeout(timer);
-    }, [successOpened, sentEmail, navigate, app]);
+    // No auto-redirect: the response is intentionally the same whether or not
+    // the address is registered, so entering the code step is an explicit
+    // choice by the user (Continue in the modal below).
 
     const isPwa = app === 'pwa';
 
@@ -123,6 +117,7 @@ export default function ForgotPasswordPage() {
                         label="Email *"
                         placeholder="admin@gmail.com"
                         radius="md"
+                        maxLength={254}
                         {...form.getInputProps('email')}
                         styles={{
                             root: { width: '100%' },
@@ -247,11 +242,9 @@ export default function ForgotPasswordPage() {
                 onClose={() => setSuccessOpened(false)}
                 onAction={() => navigate(`/verification-code?app=${app}`, { state: { email: sentEmail } })}
                 actionLabel="Continue"
-                buttonColor={ORANGE}
-                variant={isPwa ? 'compact' : 'classic'}
                 title="Check your email"
                 message={AUTH_MESSAGES.RESET_SENT}
-                icon={<MailOpen size="lg" color="#00C853" strokeWidth={1} />}
+                icon={<Envelope width={24} height={24} />}
             />
         </>
     );

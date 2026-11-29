@@ -311,7 +311,7 @@ export default function SettingsPage() {
                 error={nameError}
                 size="sm"
                 radius="md"
-                maxLength={200}
+                maxLength={100}
               />
               <TextInput
                 label="Contact Number"
@@ -324,7 +324,7 @@ export default function SettingsPage() {
                 error={numberError}
                 size="sm"
                 radius="md"
-                maxLength={50}
+                maxLength={20}
               />
             </SimpleGrid>
 

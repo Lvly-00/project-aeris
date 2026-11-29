@@ -180,6 +180,7 @@ export default function LoginPage() {
                 size="md"
                 radius="md"
                 withAsterisk={false}
+                maxLength={254}
                 {...form.getInputProps('email')}
                 styles={{
                   input: { height: rem(50) },
@@ -193,6 +194,7 @@ export default function LoginPage() {
                 size="md"
                 radius="md"
                 withAsterisk={false}
+                maxLength={128}
                 {...form.getInputProps('password')}
                 visibilityToggleIcon={({ reveal }) =>
                   reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />

@@ -85,7 +85,7 @@ export function DismissIncidentModal({
         autosize
         minRows={2}
         maxRows={4}
-        maxLength={500}
+        maxLength={5000}
       />
     </ConfirmModal>
   );

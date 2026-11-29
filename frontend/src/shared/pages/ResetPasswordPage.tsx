@@ -15,7 +15,7 @@ import {
     rem,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { Eye, EyeSlash, InfoCircle, Key, Check } from '@boxicons/react';
+import { Check, Eye, EyeSlash, InfoCircle, Key } from '@boxicons/react';
 import { authAPI } from '../services/api';
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import { validatePassword } from '../utils/password';
@@ -134,6 +134,7 @@ export default function ResetPasswordPage() {
                         visibilityToggleIcon={({ reveal }) =>
                             reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                         }
+                        maxLength={128}
                         {...form.getInputProps('password')}
                         styles={{
                             input: { height: rem(50) },
@@ -152,6 +153,7 @@ export default function ResetPasswordPage() {
                         visibilityToggleIcon={({ reveal }) =>
                             reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                         }
+                        maxLength={128}
                         {...form.getInputProps('confirmPassword')}
                         styles={{
                             input: { height: rem(50) },
@@ -278,8 +280,7 @@ export default function ResetPasswordPage() {
                 subtitle="Successfully!"
                 message="Your password has been successfully changed. The new password is now active on your account."
                 actionLabel="Continue"
-                buttonColor={ORANGE}
-                icon={<Check size="lg" color="#00C853" strokeWidth={1.5} />}
+                icon={<Check width={20} height={20} />}
             />
         </>
     );

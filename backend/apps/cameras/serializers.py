@@ -1,6 +1,7 @@
 import logging
 from rest_framework import serializers
 from apps.lookups.models import CameraStatus
+from config.field_limits import TEXT_MAX_LENGTH
 from .models import Camera
 
 logger = logging.getLogger(__name__)
@@ -12,6 +13,11 @@ class CameraSerializer(serializers.ModelSerializer):
         slug_field="name",
         queryset=CameraStatus.objects.all(),
         required=False,
+    )
+    # The UI caps these at 255 even though the database columns are wider.
+    stream_url = serializers.CharField(max_length=TEXT_MAX_LENGTH)
+    location_name = serializers.CharField(
+        max_length=TEXT_MAX_LENGTH, required=False, allow_blank=True
     )
 
     class Meta:

@@ -17,7 +17,7 @@ export const AUTH_MESSAGES = {
   ACCOUNT_LOCKED:
     'Your account is temporarily locked. Please try again later or use Forgot Password if available.',
   RESET_SENT:
-    'A verification code has been sent to your email address. Please check your inbox.',
+    "If an account is registered with that email, we've sent a 6-digit verification code. Please check your inbox.",
   RESET_FAILED:
     'We could not send a reset code. Please check the email and try again.',
   DESKTOP_TANOD_BLOCKED:

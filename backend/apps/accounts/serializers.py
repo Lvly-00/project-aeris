@@ -4,6 +4,11 @@ from django.contrib.auth import get_user_model, password_validation
 from rest_framework import serializers
 
 from apps.lookups.models import Role
+from config.field_limits import (
+    EMAIL_MAX_LENGTH,
+    NAME_MAX_LENGTH,
+    PASSWORD_MAX_LENGTH,
+)
 
 User = get_user_model()
 logger = logging.getLogger(__name__)
@@ -28,7 +33,15 @@ class UserSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "is_active", "created_at", "role_display", "agreement_accepted", "agreement_accepted_at"]
         extra_kwargs = {
-            "password": {"write_only": True, "required": False, "allow_blank": True}
+            "password": {
+                "write_only": True,
+                "required": False,
+                "allow_blank": True,
+                "max_length": PASSWORD_MAX_LENGTH,
+            },
+            "email": {"max_length": EMAIL_MAX_LENGTH},
+            "first_name": {"max_length": NAME_MAX_LENGTH},
+            "last_name": {"max_length": NAME_MAX_LENGTH},
         }
 
     def get_full_name(self, obj):
@@ -57,8 +70,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         slug_field="name",
         queryset=Role.objects.all(),
     )
-    password = serializers.CharField(write_only=True, min_length=8)
-    password2 = serializers.CharField(write_only=True, min_length=8)
+    password = serializers.CharField(
+        write_only=True, min_length=8, max_length=PASSWORD_MAX_LENGTH
+    )
+    password2 = serializers.CharField(
+        write_only=True, min_length=8, max_length=PASSWORD_MAX_LENGTH
+    )
 
     class Meta:
         model = User
@@ -66,6 +83,11 @@ class RegisterSerializer(serializers.ModelSerializer):
             "email", "password", "password2",
             "first_name", "last_name", "role",
         ]
+        extra_kwargs = {
+            "email": {"max_length": EMAIL_MAX_LENGTH},
+            "first_name": {"max_length": NAME_MAX_LENGTH},
+            "last_name": {"max_length": NAME_MAX_LENGTH},
+        }
 
     def validate(self, attrs: dict) -> dict:
         if attrs["password"] != attrs.pop("password2"):
@@ -91,7 +113,9 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class VerifyPasswordSerializer(serializers.Serializer):
-    password = serializers.CharField(write_only=True)
+    password = serializers.CharField(
+        write_only=True, max_length=PASSWORD_MAX_LENGTH
+    )
 
     def validate(self, attrs):
         request = self.context.get("request")
@@ -113,13 +137,15 @@ class LoginSerializer(serializers.Serializer):
     the login view so failed attempts are always recorded.
     """
     email = serializers.EmailField(
+        max_length=EMAIL_MAX_LENGTH,
         error_messages={
             "required": "Email Address is required.",
             "blank": "Email Address is required.",
-        }
+        },
     )
     password = serializers.CharField(
         write_only=True,
+        max_length=PASSWORD_MAX_LENGTH,
         error_messages={
             "required": "Password is required.",
             "blank": "Password is required.",
@@ -134,6 +160,7 @@ class PasswordResetVerifySerializer(serializers.Serializer):
     """Shape validation for the verification-code step."""
 
     email = serializers.EmailField(
+        max_length=EMAIL_MAX_LENGTH,
         error_messages={
             "required": "Email Address is required.",
             "blank": "Email Address is required.",
@@ -152,6 +179,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     """Shape validation for setting the new password."""
 
     email = serializers.EmailField(
+        max_length=EMAIL_MAX_LENGTH,
         error_messages={
             "required": "Email Address is required.",
             "blank": "Email Address is required.",
@@ -167,6 +195,7 @@ class PasswordResetConfirmSerializer(serializers.Serializer):
     password = serializers.CharField(
         write_only=True,
         min_length=8,
+        max_length=PASSWORD_MAX_LENGTH,
         error_messages={
             "required": "Password is required.",
             "blank": "Password is required.",
@@ -187,6 +216,7 @@ class ChangePasswordSerializer(serializers.Serializer):
 
     current_password = serializers.CharField(
         write_only=True,
+        max_length=PASSWORD_MAX_LENGTH,
         error_messages={
             "required": "Current password is required.",
             "blank": "Current password is required.",
@@ -195,6 +225,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     new_password = serializers.CharField(
         write_only=True,
         min_length=8,
+        max_length=PASSWORD_MAX_LENGTH,
         error_messages={
             "required": "New password is required.",
             "blank": "New password is required.",
@@ -203,6 +234,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     )
     confirm_password = serializers.CharField(
         write_only=True,
+        max_length=PASSWORD_MAX_LENGTH,
         error_messages={
             "required": "Please confirm your new password.",
             "blank": "Please confirm your new password.",
@@ -234,6 +266,7 @@ class EmailChangeRequestSerializer(serializers.Serializer):
     """Initiate an email change — sends a verification code to the CURRENT email."""
 
     new_email = serializers.EmailField(
+        max_length=EMAIL_MAX_LENGTH,
         error_messages={
             "required": "New email address is required.",
             "blank": "New email address is required.",
@@ -269,6 +302,7 @@ class EmailChangeConfirmSerializer(serializers.Serializer):
     """After code is verified, apply the email change with new email + password."""
 
     new_email = serializers.EmailField(
+        max_length=EMAIL_MAX_LENGTH,
         error_messages={
             "required": "New email address is required.",
             "blank": "New email address is required.",
@@ -277,6 +311,7 @@ class EmailChangeConfirmSerializer(serializers.Serializer):
     )
     password = serializers.CharField(
         write_only=True,
+        max_length=PASSWORD_MAX_LENGTH,
         error_messages={
             "required": "Current password is required.",
             "blank": "Current password is required.",

@@ -33,6 +33,7 @@ export function ChangeEmailFields({
         radius="md"
         size="md"
         type="email"
+        maxLength={254}
         autoComplete="email"
         inputMode="email"
         leftSection={<Envelope width={17} height={17} color={accent} />}
@@ -46,6 +47,7 @@ export function ChangeEmailFields({
         error={errors.password}
         radius="md"
         size="md"
+        maxLength={128}
         autoComplete="current-password"
         leftSection={<Lock width={17} height={17} color={accent} />}
       />

@@ -71,6 +71,7 @@ export default function AuditLogPage() {
             <TextInput
               label="Search"
               placeholder="Search user, IP..."
+              maxLength={255}
               leftSection={<Search width={16} height={16} />}
               style={{ flex: 1.4, minWidth: 240 }}
               radius="md"

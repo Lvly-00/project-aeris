@@ -40,6 +40,7 @@ export function ChangePasswordFields({
         error={errors.current_password}
         radius="md"
         size="md"
+        maxLength={128}
         autoComplete="current-password"
         leftSection={<Lock width={17} height={17} color={accent} />}
       />
@@ -53,6 +54,7 @@ export function ChangePasswordFields({
           error={errors.new_password}
           radius="md"
           size="md"
+          maxLength={128}
           autoComplete="new-password"
           leftSection={<Lock width={17} height={17} color={accent} />}
         />
@@ -70,6 +72,7 @@ export function ChangePasswordFields({
         error={errors.confirm_password}
         radius="md"
         size="md"
+        maxLength={128}
         autoComplete="new-password"
         leftSection={<Lock width={17} height={17} color={accent} />}
       />

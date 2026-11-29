@@ -127,7 +127,7 @@ export default function VerificationCodePage() {
           Enter your code
         </Title>
         <Text fz={rem(13.5)} c="dimmed" ta="center" lh={1.5} maw={rem(320)}>
-          We sent a 6-digit code to{' '}
+          If an account is registered with that email, we sent a 6-digit code to{' '}
           <Text component="span" fz={rem(13.5)} fw={700} c="var(--mantine-color-text)">
             {maskEmail(email)}
           </Text>

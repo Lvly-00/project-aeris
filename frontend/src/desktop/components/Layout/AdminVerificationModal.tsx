@@ -72,6 +72,7 @@ export function AdminVerificationModal({
             </Text>
           }
           placeholder="Enter admin password"
+          maxLength={128}
           value={password}
           onChange={(e) => onPasswordChange(e.currentTarget.value)}
           error={error}

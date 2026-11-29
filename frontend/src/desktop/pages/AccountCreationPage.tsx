@@ -499,6 +499,7 @@ export default function UserManagement() {
                 >
                     <TextInput
                         placeholder="Search by name or email..."
+                        maxLength={255}
                         leftSection={<Search width={16} height={16} />}
                         style={{ flex: 1, maxWidth: 400 }}
                         radius="md"

@@ -7,7 +7,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.contrib.auth import get_user_model, authenticate
 from django.utils import timezone
-from rest_framework import generics, permissions, status, viewsets
+from rest_framework import generics, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
@@ -16,6 +16,7 @@ from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from config.auth_cookies import delete_refresh_cookie, get_refresh_token, set_refresh_cookie
+from config.field_limits import EMAIL_MAX_LENGTH
 
 from apps.audit.models import AuditLog
 from apps.audit.services import write_audit
@@ -545,17 +546,26 @@ class UserViewSet(viewsets.ModelViewSet):
         """
         Password reset request (FR-LG-003 / FR-LG-015 / NFR-LG-003).
 
-        If no account exists for the supplied email a 404 error is returned so
-        the caller can surface a clear message. For known accounts a single-use
-        6-digit code is generated (only its hash is stored) and emailed via
-        EMAIL_BACKEND — currently the console backend until SMTP credentials
-        are added.
+        Unknown addresses get the same generic 200 response as known ones so
+        the endpoint cannot be used to enumerate accounts. For known accounts
+        a single-use 6-digit code is generated (only its hash is stored) and
+        emailed via EMAIL_BACKEND — currently the console backend until SMTP
+        credentials are added.
         """
         requested_for = ""
         user = None
         if isinstance(request.data, dict):
-            requested_for = (request.data.get("email") or "").strip().lower()
+            requested_for = str(request.data.get("email") or "").strip()
         if requested_for:
+            # Shape validation happens before any lookup and is independent of
+            # account existence, so the error leaks nothing about the address.
+            email_field = serializers.EmailField(max_length=EMAIL_MAX_LENGTH)
+            try:
+                requested_for = email_field.run_validation(requested_for).lower()
+            except serializers.ValidationError as exc:
+                return Response(
+                    {"email": exc.detail}, status=status.HTTP_400_BAD_REQUEST
+                )
             user = User.objects.filter(email__iexact=requested_for).first()
 
         if user is None:
@@ -761,10 +771,10 @@ class UserViewSet(viewsets.ModelViewSet):
         Step 2 of 2FA login: verify the 6-digit code and issue tokens.
         POST { "email": "...", "code": "123456" }
         """
-        email = (request.data.get("email") or "").strip().lower()
+        email = str(request.data.get("email") or "").strip().lower()
         code = (request.data.get("code") or "").strip()
 
-        if not email or not code:
+        if not email or not code or len(email) > EMAIL_MAX_LENGTH:
             return Response(
                 {"detail": "Email and verification code are required."},
                 status=status.HTTP_400_BAD_REQUEST,
