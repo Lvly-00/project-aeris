@@ -97,6 +97,8 @@ export default function VerificationCodeModal({
   );
   const redirectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const verificationResultRef = useRef<unknown>(null);
+  const sendStartedRef = useRef(false);
+  const resendingRef = useRef(false);
   const [continuing, setContinuing] = useState(false);
   const continuingRef = useRef(false);
 
@@ -133,13 +135,21 @@ export default function VerificationCodeModal({
   }, [verified, autoRedirectMs]);
 
   useEffect(() => {
-    if (!opened) return;
+    if (!opened) {
+      /* A fresh open gets a fresh code. StrictMode replays this effect on
+         mount, so the ref — not the effect body — tracks that boundary. */
+      sendStartedRef.current = false;
+      return;
+    }
+    if (sendStartedRef.current) return;
+    sendStartedRef.current = true;
 
     setCode('');
     setError('');
     setRetryUntil(null);
     setLoading(false);
     setResending(false);
+    resendingRef.current = false;
     setContinuing(false);
     continuingRef.current = false;
     verificationResultRef.current = null;
@@ -176,7 +186,8 @@ export default function VerificationCodeModal({
   const handleResend = async () => {
     /* The retry countdown can hit zero before resendTimer's next tick, so
        check the server deadline rather than the last rendered value. */
-    if ((secondsUntil(timings?.resend_available_at) ?? 0) > 0 || resending) return;
+    if ((secondsUntil(timings?.resend_available_at) ?? 0) > 0 || resendingRef.current) return;
+    resendingRef.current = true;
     setError('');
     setResending(true);
     try {
@@ -203,6 +214,7 @@ export default function VerificationCodeModal({
         resend_available_at: new Date(retryDeadline ?? Date.now()).toISOString(),
       });
     } finally {
+      resendingRef.current = false;
       setResending(false);
     }
   };
