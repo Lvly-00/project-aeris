@@ -108,7 +108,7 @@ export function VerificationCodeForm({
         )}
       </Text>
 
-      <Text
+      {/* <Text
         fz={rem(13)}
         c={attemptsRemaining <= 1 ? timerColor : 'dimmed'}
         ta="center"
@@ -125,11 +125,11 @@ export function VerificationCodeForm({
         >
           {attemptsRemaining}
         </Text>
-      </Text>
+      </Text> */}
 
       {resendable && (
-        <Group gap={4} justify="center" wrap="wrap">
-          <Text fz={rem(13)} c="dimmed" ta="center">
+        <Group gap={4} justify="center" wrap="wrap" mt="xs">
+          <Text fz={rem(14)} c="dimmed" ta="center">
             Didn&rsquo;t receive the code?
           </Text>
 
@@ -179,6 +179,19 @@ export function VerificationCodeForm({
           styles={{ message: { fontSize: rem(13), lineHeight: 1.5 } }}
         >
           {error}
+        </Alert>
+      ) : expired ? (
+        <Alert
+          id="verification-help"
+          variant="light"
+          color="red"
+          radius="md"
+          w="100%"
+          icon={<AlertCircle width={18} height={18} />}
+          aria-live="polite"
+          styles={{ message: { fontSize: rem(13), lineHeight: 1.5 } }}
+        >
+          {VERIFICATION_CODE_EXPIRED_MESSAGE}
         </Alert>
       ) : (
         <Box

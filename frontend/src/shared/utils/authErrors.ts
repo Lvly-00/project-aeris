@@ -13,7 +13,7 @@ export const AUTH_MESSAGES = {
   INVALID_CREDENTIALS: 'Invalid email or password.',
   SERVICE_UNAVAILABLE: 'Unable to sign in right now. Please try again later.',
   SESSION_EXPIRED: 'Your session has expired. Please log in again.',
-  RATE_LIMITED: 'Too many requests. Please wait a moment and try again.',
+  RATE_LIMITED: 'Too many requests. Please try again later.',
   ACCOUNT_LOCKED:
     'Your account is temporarily locked. Please try again later or use Forgot Password if available.',
   RESET_SENT:

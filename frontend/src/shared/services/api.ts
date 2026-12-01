@@ -5,7 +5,16 @@ import {
   clearTokens,
 } from '../utils/tokenStorage';
 
-const API_BASE_URL = `${import.meta.env.VITE_BACKEND_URL}/api`;
+const RAW_BACKEND_URL = (import.meta.env.VITE_BACKEND_URL ?? '') as string;
+const NORMALIZED_BACKEND = RAW_BACKEND_URL.trim().replace(/\/$/, '');
+const BACKEND_URL =
+  NORMALIZED_BACKEND === '' ||
+  NORMALIZED_BACKEND === '/' ||
+  NORMALIZED_BACKEND === 'same-origin'
+    ? ''
+    : NORMALIZED_BACKEND;
+// Empty VITE_BACKEND_URL means "same origin" (used when Vercel proxies /api).
+const API_BASE_URL = BACKEND_URL ? `${BACKEND_URL}/api` : '/api';
 
 /** Public pages must never be hijacked by the expired-session redirect. */
 const PUBLIC_AUTH_PATHS = [
@@ -36,7 +45,7 @@ function redirectToExpiredLogin(): void {
  */
 async function refreshAccessToken(): Promise<string> {
   const response = await axios.post(
-    `${import.meta.env.VITE_BACKEND_URL}/api/auth/token/refresh/`,
+    `${BACKEND_URL}/api/auth/token/refresh/`,
     {},
     {
       withCredentials: true,
@@ -188,7 +197,7 @@ export const authAPI = {
   // of the `api` interceptors; the legacy argument is ignored.
   refresh: (_refresh?: string) =>
     axios.post(
-      `${import.meta.env.VITE_BACKEND_URL}/api/auth/token/refresh/`,
+      `${BACKEND_URL}/api/auth/token/refresh/`,
       {},
       {
         withCredentials: true,

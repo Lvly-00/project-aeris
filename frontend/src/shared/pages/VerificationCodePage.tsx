@@ -177,7 +177,7 @@ export default function VerificationCodePage() {
   const expired = countdown <= 0;
 
   const panel = (
-    <Stack align="center" gap="md" w="100%">
+    <Stack align="center" gap="lg" w="100%">
       <Box
         aria-hidden
         style={{
@@ -213,7 +213,7 @@ export default function VerificationCodePage() {
         </Text>
       </Stack>
 
-      <Box w="100%" mt={4}>
+      <Box w="100%" mt="sm">
         <VerificationCodeForm
           code={code}
           onCodeChange={setCode}
@@ -280,7 +280,7 @@ export default function VerificationCodePage() {
 
         <Paper
           radius="24px 24px 0 0"
-          p="lg"
+          p="xl"
           style={{
             flex: 1,
             marginTop: rem(-24),

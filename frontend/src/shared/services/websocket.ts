@@ -9,9 +9,11 @@ function resolveWsBaseUrl(): string | null {
   const explicit = import.meta.env.VITE_WS_BACKEND_URL as string | undefined;
   if (explicit) return explicit.replace(/\/+$/, '');
 
-  const apiUrl =
+  const rawApiUrl =
     (import.meta.env.VITE_BACKEND_URL as string | undefined) ||
     (import.meta.env.VITE_API_URL as string | undefined);
+  const apiUrl =
+    rawApiUrl && rawApiUrl !== '/' && rawApiUrl !== 'same-origin' ? rawApiUrl : undefined;
 
   if (apiUrl) {
     return apiUrl

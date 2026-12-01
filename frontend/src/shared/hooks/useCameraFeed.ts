@@ -37,8 +37,12 @@ export function useCameraFeed({ cameraId, streamType }: UseCameraFeedOptions): U
     // SPA is served by the local AI service, so a relative /api path would hit
     // that origin instead of the backend and 404. Build the absolute URL from
     // the configured backend origin (same source as resolveMediaUrl).
-    const base =
-      (import.meta.env.VITE_BACKEND_URL as string | undefined) || 'http://localhost:8000';
+    const rawBackend = ((import.meta.env.VITE_BACKEND_URL as string | undefined) || '').trim();
+    const normalizedBackend =
+      rawBackend === '/' || rawBackend === 'same-origin' ? '' : rawBackend.replace(/\/+$/, '');
+    const rawWs = (import.meta.env.VITE_WS_BACKEND_URL as string | undefined) || '';
+    const wsOrigin = rawWs.replace(/^wss:/i, 'https:').replace(/^ws:/i, 'http:').replace(/\/+$/, '');
+    const base = normalizedBackend || wsOrigin || 'http://localhost:8000';
 
     try {
       const res = await camerasAPI.streamTicket(cameraId);
