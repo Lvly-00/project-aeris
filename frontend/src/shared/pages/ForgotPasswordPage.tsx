@@ -9,6 +9,7 @@ import {
     Alert,
     Stack,
     Box,
+    Group,
     Anchor,
     Image,
     Center,
@@ -136,30 +137,28 @@ export default function ForgotPasswordPage() {
                         </Alert>
                     )}
 
-                    <Button
-                        type="submit"
-                        fullWidth
-                        h={54}
-                        mt="md"
-                        radius="md"
-                        color="#FA5401"
-                        loading={loading}
-                        style={{ fontSize: rem(16), fontWeight: 700 }}
-                    >
-                        Verify
-                    </Button>
-
-                    <Anchor
-                        component="button"
-                        type="button"
-                        onClick={backToLogin}
-                        c={ORANGE}
-                        fz="sm"
-                        fw={600}
-                        mt="sm"
-                    >
-                        Back to Log in
-                    </Anchor>
+                    <Group grow gap="sm" mt="md" w="100%">
+                        <Button
+                            variant="default"
+                            h={54}
+                            radius="md"
+                            fw={600}
+                            style={{ fontSize: rem(16) }}
+                            onClick={backToLogin}
+                        >
+                            Back to Log in
+                        </Button>
+                        <Button
+                            type="submit"
+                            h={54}
+                            radius="md"
+                            color="#FA5401"
+                            loading={loading}
+                            style={{ fontSize: rem(16), fontWeight: 700 }}
+                        >
+                            Verify
+                        </Button>
+                    </Group>
                 </Stack>
             </form>
         </Stack>

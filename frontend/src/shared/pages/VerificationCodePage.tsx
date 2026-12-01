@@ -5,6 +5,7 @@ import {
   Box,
   Button,
   Center,
+  Group,
   Paper,
   Stack,
   Text,
@@ -228,31 +229,30 @@ export default function VerificationCodePage() {
         />
       </Box>
 
-      <Button
-        fullWidth
-        h={54}
-        radius="md"
-        color="orange"
-        fz={rem(15)}
-        fw={700}
-        loading={loading}
-        disabled={code.length < 6 || expired}
-        onClick={handleVerifyCode}
-      >
-        Continue
-      </Button>
-
-      <Anchor
-        component="button"
-        type="button"
-        onClick={() => navigate(app === 'pwa' ? '/login' : '/desktop/login', { replace: true })}
-        c={ORANGE}
-        fz="sm"
-        fw={600}
-        underline="never"
-      >
-        Back to Log in
-      </Anchor>
+      <Group grow gap="sm" w="100%">
+        <Button
+          variant="default"
+          h={54}
+          radius="md"
+          fw={600}
+          fz={rem(15)}
+          onClick={() => navigate(app === 'pwa' ? '/login' : '/desktop/login', { replace: true })}
+        >
+          Back to Log in
+        </Button>
+        <Button
+          h={54}
+          radius="md"
+          color="orange"
+          fw={700}
+          fz={rem(15)}
+          loading={loading}
+          disabled={code.length < 6 || expired}
+          onClick={handleVerifyCode}
+        >
+          Continue
+        </Button>
+      </Group>
     </Stack>
   );
 
