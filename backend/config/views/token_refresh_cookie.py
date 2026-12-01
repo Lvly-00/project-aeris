@@ -26,14 +26,13 @@ class CookieTokenRefreshView(TokenRefreshView):
 
         token = get_refresh_token(request)
         if token:
-            # TokenRefreshView.post() calls self.get_serializer(data=request.data).
-            # DRF caches parsed body in request._data on first access, so we must
-            # inject the cookie value there — not in _full_data, which the parent
-            # never reads.
+            # request.data returns request._full_data (DRF internals).
+            # We must overwrite _full_data — not _data — for the parent
+            # serializer to see the injected refresh token.
             incoming = request.data or {}
             data = incoming.dict() if hasattr(incoming, "dict") else dict(incoming)
             data["refresh"] = token
-            request._data = data
+            request._full_data = data
 
         response = super().post(request, *args, **kwargs)
 
