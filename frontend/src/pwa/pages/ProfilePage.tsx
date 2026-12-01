@@ -55,12 +55,6 @@ export default function ProfilePage() {
     fetchProfile();
   }, []);
 
-  const handle2FAConfirmed = async () => {
-    // The code check happened earlier; the profile flag changes only here.
-    await authAPI.confirm2FA();
-    await fetchProfile();
-    setTwoFAModalOpened(false);
-  };
 
   const handleUpdate = async (field: string, value: unknown) => {
     setUpdatingField(field);
@@ -240,12 +234,17 @@ export default function ProfilePage() {
         onClose={() => setTwoFAModalOpened(false)}
         email={user.email}
         onSendCode={async () => (await authAPI.send2FACode()).data}
-        onVerify={async (code) => (await authAPI.verify2FACode(code)).data}
-        onVerified={handle2FAConfirmed}
+        onVerify={async (code) => {
+          await authAPI.verify2FACode(code);
+          // Activate/deactivate immediately on verification — don't wait for Continue.
+          await authAPI.confirm2FA();
+          await fetchProfile();
+        }}
+        onVerified={() => setTwoFAModalOpened(false)}
         title="Confirm it's you"
         subtitle={twoFAIntent === 'disable'
-          ? 'Code verified. Click Continue to disable 2FA.'
-          : 'Code verified. Click Continue to enable 2FA.'}
+          ? 'Two-Factor Authentication disabled successfully.'
+          : 'Two-Factor Authentication enabled successfully.'}
         attemptsScope="2fa-toggle"
         verifyLabel={twoFAIntent === 'disable' ? 'Disable 2FA' : 'Enable 2FA'}
       />

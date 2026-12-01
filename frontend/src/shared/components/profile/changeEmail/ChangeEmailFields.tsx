@@ -38,6 +38,7 @@ export function ChangeEmailFields({
         autoComplete="email"
         inputMode="email"
         leftSection={<Envelope width={17} height={17} color={accent} />}
+        styles={{ section: { color: accent } }}
       />
 
       <NoCopyPasswordInput
@@ -51,6 +52,7 @@ export function ChangeEmailFields({
         maxLength={128}
         autoComplete="current-password"
         leftSection={<Lock width={17} height={17} color={accent} />}
+        styles={{ section: { color: accent } }}
       />
     </Stack>
   );

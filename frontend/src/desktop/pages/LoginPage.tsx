@@ -283,9 +283,9 @@ export default function LoginPage() {
           // verify2FALogin() already called setUser() — router handles redirect.
         }}
         title="Verify it's you"
-        subtitle="You're verified. Continuing to your dashboard."
+        subtitle="You're verified. Redirecting you now."
         attemptsScope="login-2fa"
-        verifyLabel="Continue to dashboard"
+        verifyLabel="Continue"
         cancelLabel="Back to Log in"
         codeSentOnOpen
         initialTimings={twoFATimings}

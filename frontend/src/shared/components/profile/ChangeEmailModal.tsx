@@ -1,10 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Envelope } from '@boxicons/react';
+import { Check, Envelope } from '@boxicons/react';
+import {
+  Box,
+  Button,
+  Group,
+  Modal,
+  Stack,
+  Text,
+  ThemeIcon,
+  rem,
+} from '@mantine/core';
 
 import { authAPI } from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
-import SuccessModal from '../status/SuccessModal';
 import VerificationCodeModal from '../VerificationCodeModal';
 import { AppModal } from '../modals/AppModal';
 import { ModalHeader } from '../modals/ModalHeader';
@@ -55,6 +64,11 @@ export default function ChangeEmailModal({
     onClose();
   };
 
+  const handleLogoutAndRedirect = () => {
+    logout();
+    navigate('/login', { replace: true });
+  };
+
   const handleConfirm = async () => {
     setErrors({});
     if (!newEmail) {
@@ -80,10 +94,6 @@ export default function ChangeEmailModal({
       handleClose();
       setSuccessOpened(true);
       onEmailChanged?.();
-      setTimeout(() => {
-        logout();
-        navigate('/login', { replace: true });
-      }, 2000);
     } catch (err: any) {
       const data = err?.response?.data;
       if (data?.new_email) {
@@ -114,7 +124,7 @@ export default function ChangeEmailModal({
         attemptsScope="email-change"
         verifyLabel="Continue"
         cancelLabel="Cancel"
-        autoRedirectMs={3000}
+        autoRedirectMs={0}
         onSendCode={async () => (await authAPI.initiateEmailChange()).data}
         onVerify={async (code) => {
           await authAPI.verifyEmailChange(code);
@@ -153,15 +163,58 @@ export default function ChangeEmailModal({
         />
       </AppModal>
 
-      <SuccessModal
+      <Modal
         opened={successOpened}
-        onClose={() => setSuccessOpened(false)}
-        onAction={() => setSuccessOpened(false)}
-        title="Email change"
-        subtitle="Email updated"
-        message="Your email address has been updated. Sign in again with the new address."
-        actionLabel="Continue"
-      />
+        onClose={handleLogoutAndRedirect}
+        centered
+        size="md"
+        radius="lg"
+        padding={0}
+        withCloseButton={false}
+        closeOnClickOutside
+        closeOnEscape
+        aria-label="Email Updated"
+        zIndex={1100}
+        yOffset="1rem"
+        xOffset="0.75rem"
+        overlayProps={{ color: '#000', backgroundOpacity: 0.72 }}
+        styles={{
+          content: {
+            overflow: 'hidden',
+            maxWidth: `min(${rem(440)}, calc(100vw - 1.5rem))`,
+          },
+          body: { padding: 0 },
+        }}
+      >
+        <Stack align="center" gap={0} p={{ base: 'lg', sm: 'xl' }}>
+          <ThemeIcon size={96} radius="50%" variant="light" color="orange">
+            <Check width={42} height={42} color="var(--mantine-color-orange-6)" />
+          </ThemeIcon>
+
+          <Text component="h2" fz={{ base: rem(22), sm: rem(26) }} fw={700} ta="center" lh={1.25} mt="lg">
+            Email Updated
+          </Text>
+
+          <Stack gap="sm" align="center" py="xs" w="100%">
+            <Text fz={rem(14)} c="dimmed" ta="center" lh={1.6} maw={rem(320)}>
+              Your email address has been updated. Sign in again with the new address.
+            </Text>
+          </Stack>
+
+          <Group grow gap="sm" mt="xl" w="100%" wrap="nowrap">
+            <Button
+              h={48}
+              radius="md"
+              color="orange"
+              fw={700}
+              style={{ fontSize: rem(16) }}
+              onClick={handleLogoutAndRedirect}
+            >
+              Continue
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </>
   );
 }

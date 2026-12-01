@@ -372,23 +372,25 @@ export default function VerificationCodeModal({
         )}
 
         <Group grow gap="sm" mt="xl" w="100%" wrap="nowrap">
-          <Button
-            variant="default"
-            h={48}
-            radius="md"
-            fw={600}
-            onClick={handleClose}
-            disabled={loading || continuing}
-            styles={{
-              root: {
-                borderColor: 'var(--mantine-color-default-border)',
-                color: 'var(--mantine-color-text)',
-                fontSize: rem(15),
-              },
-            }}
-          >
-            {cancelLabel}
-          </Button>
+          {!verified && (
+            <Button
+              variant="default"
+              h={48}
+              radius="md"
+              fw={600}
+              onClick={handleClose}
+              disabled={loading || continuing}
+              styles={{
+                root: {
+                  borderColor: 'var(--mantine-color-default-border)',
+                  color: 'var(--mantine-color-text)',
+                  fontSize: rem(15),
+                },
+              }}
+            >
+              {cancelLabel}
+            </Button>
+          )}
 
           <Button
             h={48}

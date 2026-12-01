@@ -8,6 +8,9 @@ import {
     Alert,
     Stack,
     Box,
+    Group,
+    Modal,
+    ThemeIcon,
     Anchor,
     Image,
     Center,
@@ -20,7 +23,6 @@ import { AUTH_MESSAGES } from '../utils/authErrors';
 import { validatePassword } from '../utils/password';
 import PasswordRequirements from '../components/PasswordRequirements';
 import NoCopyPasswordInput from '../components/NoCopyPasswordInput';
-import SuccessModal from '../components/status/SuccessModal';
 
 const ORANGE = '#FF6B00';
 
@@ -276,15 +278,58 @@ export default function ResetPasswordPage() {
                 </Box>
             )}
 
-            <SuccessModal
+            <Modal
                 opened={successOpened}
-                onClose={() => setSuccessOpened(false)}
-                onAction={backToLogin}
-                title="Password Reset Successfully"
-                message="Your password has been successfully reset. You may now log in with your new password."
-                actionLabel="Continue"
-                icon={<Check width={20} height={20} />}
-            />
+                onClose={backToLogin}
+                centered
+                size="md"
+                radius="lg"
+                padding={0}
+                withCloseButton={false}
+                closeOnClickOutside
+                closeOnEscape
+                aria-label="Password Reset Successfully"
+                zIndex={1100}
+                yOffset="1rem"
+                xOffset="0.75rem"
+                overlayProps={{ color: '#000', backgroundOpacity: 0.72 }}
+                styles={{
+                    content: {
+                        overflow: 'hidden',
+                        maxWidth: `min(${rem(440)}, calc(100vw - 1.5rem))`,
+                    },
+                    body: { padding: 0 },
+                }}
+            >
+                <Stack align="center" gap={0} p={{ base: 'lg', sm: 'xl' }}>
+                    <ThemeIcon size={96} radius="50%" variant="light" color="orange">
+                        <Check width={42} height={42} color="var(--mantine-color-orange-6)" />
+                    </ThemeIcon>
+
+                    <Text component="h2" fz={{ base: rem(22), sm: rem(26) }} fw={700} ta="center" lh={1.25} mt="lg">
+                        Password Reset Successfully
+                    </Text>
+
+                    <Stack gap="sm" align="center" py="xs" w="100%">
+                        <Text fz={rem(14)} c="dimmed" ta="center" lh={1.6} maw={rem(320)}>
+                            Your password has been successfully reset. You may now log in with your new password.
+                        </Text>
+                    </Stack>
+
+                    <Group grow gap="sm" mt="xl" w="100%" wrap="nowrap">
+                        <Button
+                            h={48}
+                            radius="md"
+                            color="orange"
+                            fw={700}
+                            style={{ fontSize: rem(16) }}
+                            onClick={backToLogin}
+                        >
+                            Continue
+                        </Button>
+                    </Group>
+                </Stack>
+            </Modal>
         </>
     );
 }
