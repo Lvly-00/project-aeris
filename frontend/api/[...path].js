@@ -63,7 +63,7 @@ function safeOutboundHeaders(requestHeaders) {
   return headers;
 }
 
-export default async function handler(request) {
+async function proxy(request) {
   const targetBase = getTargetBase();
   if (!targetBase || targetBase === 'same-origin') {
     return errorResponse(
@@ -74,7 +74,13 @@ export default async function handler(request) {
 
   const incoming = new URL(request.url);
   const method = (request.method || 'GET').toUpperCase();
-  const targetUrl = `${targetBase}${incoming.pathname}${incoming.search}`;
+  // Django/DRF routes are canonical with a trailing slash. Normalising here
+  // avoids a 301 redirect back to the Vercel domain, where a trailing-slash
+  // request would miss the catch-all function.
+  const pathname = incoming.pathname.endsWith('/')
+    ? incoming.pathname
+    : `${incoming.pathname}/`;
+  const targetUrl = `${targetBase}${pathname}${incoming.search}`;
 
   try {
     const upstream = await fetch(targetUrl, {
@@ -119,3 +125,7 @@ export default async function handler(request) {
     return errorResponse('API proxy request failed.');
   }
 }
+
+// Vercel's Web Handler form. A bare default function would be interpreted as
+// the legacy Node (req, res) signature, where request.url is relative.
+export default { fetch: proxy };
