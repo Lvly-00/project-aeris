@@ -5,7 +5,7 @@ import {
   clearTokens,
 } from '../utils/tokenStorage';
 
-const API_BASE_URL = `${import.meta.env.VITE_BACKEND_URL}/api`;
+const API_BASE_URL = `/api`;
 
 /** Public pages must never be hijacked by the expired-session redirect. */
 const PUBLIC_AUTH_PATHS = [
