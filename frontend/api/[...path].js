@@ -1,15 +1,13 @@
 /**
  * Same-origin API proxy for the Vercel-hosted SPA.
  *
- * The browser calls /api/* on the Vercel domain, so the HttpOnly refresh
- * cookie is first-party and survives page reloads even when third-party
- * cookies are blocked. This function forwards the request to the real Django
- * backend and returns the response, including Set-Cookie headers.
+ * Every /api/* request from the browser lands here. This function forwards
+ * it to the real Django backend on Render and returns the response intact,
+ * including Set-Cookie headers rewritten so the HttpOnly refresh cookie is
+ * treated as first-party (same-origin on Vercel).
  *
  * Required Vercel env var (Production scope):
  *   API_PROXY_TARGET=https://project-aeris-09w4.onrender.com
- *
- * For a separate staging Vercel project, set the equivalent staging URL.
  */
 
 export const config = {
@@ -17,9 +15,9 @@ export const config = {
   maxDuration: 30,
 };
 
-// Headers that must not be copied between the browser and the backend.
+// Headers that must not be forwarded between client and backend.
 const HOP_BY_HOP = new Set([
-  'accept-encoding', // fetch() transparently decompresses the upstream body
+  'accept-encoding',
   'connection',
   'content-encoding',
   'content-length',
@@ -38,9 +36,14 @@ function getTargetBase() {
   return raw.replace(/\/+$/, '').replace(/\/api$/, '');
 }
 
-/** Make backend-issued cookies first-party/same-site friendly. */
+/**
+ * Rewrite SameSite=None → SameSite=Strict.
+ * The backend sets None for cross-site use; since the proxy makes the
+ * cookie same-origin on Vercel, Strict is more secure and ensures the
+ * cookie is sent on every request including background fetch() calls.
+ */
 function rewriteSetCookie(cookie) {
-  return cookie.replace(/(;\s*SameSite=)none/i, '$1Lax');
+  return cookie.replace(/(;\s*SameSite=)none/i, '$1Strict');
 }
 
 function errorResponse(message, status = 502) {
@@ -56,7 +59,7 @@ function safeOutboundHeaders(requestHeaders) {
     if (HOP_BY_HOP.has(key.toLowerCase())) continue;
     headers.append(key, value);
   }
-  // Django expects forwarded HTTPS from a TLS-terminating proxy.
+  // Tell Django this came over HTTPS.
   if (!headers.has('x-forwarded-proto')) {
     headers.set('x-forwarded-proto', 'https');
   }
@@ -74,12 +77,12 @@ async function proxy(request) {
 
   const incoming = new URL(request.url);
   const method = (request.method || 'GET').toUpperCase();
-  // Django/DRF routes are canonical with a trailing slash. Normalising here
-  // avoids a 301 redirect back to the Vercel domain, where a trailing-slash
-  // request would miss the catch-all function.
+
+  // Django requires a trailing slash on every route.
   const pathname = incoming.pathname.endsWith('/')
     ? incoming.pathname
     : `${incoming.pathname}/`;
+
   const targetUrl = `${targetBase}${pathname}${incoming.search}`;
 
   try {
@@ -100,9 +103,8 @@ async function proxy(request) {
       responseHeaders.append(key, value);
     });
 
-    // getSetCookie() preserves multiple Set-Cookie headers, which a plain
-    // Headers iteration can collapse. This is required for the refresh token
-    // plus its remember-me companion cookie.
+    // getSetCookie() preserves multiple Set-Cookie headers without collapsing
+    // them (a plain Headers iteration merges them into one, breaking cookies).
     const setCookies = upstream.headers.getSetCookie?.() ?? [];
     for (const cookie of setCookies) {
       responseHeaders.append('set-cookie', rewriteSetCookie(cookie));
@@ -110,7 +112,6 @@ async function proxy(request) {
 
     responseHeaders.set('cache-control', 'no-store');
 
-    // 204/304 responses must not carry a body.
     const body = upstream.status === 204 || upstream.status === 304
       ? null
       : upstream.body;
@@ -126,6 +127,4 @@ async function proxy(request) {
   }
 }
 
-// Vercel's Web Handler form. A bare default function would be interpreted as
-// the legacy Node (req, res) signature, where request.url is relative.
 export default { fetch: proxy };
