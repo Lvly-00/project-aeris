@@ -1,20 +1,12 @@
 /**
  * Vercel catch-all serverless function — same-origin API proxy.
  *
- * Every /api/* request from the browser lands here. This forwards it to the
- * real Django backend on Render and returns the response intact, including
- * Set-Cookie headers, so the HttpOnly refresh cookie is treated as
- * first-party (same-origin on Vercel) and survives page reloads even when
- * the browser blocks third-party cookies.
+ * Forwards every /api/* browser request to the Django backend on Render,
+ * preserving headers and Set-Cookie so the HttpOnly refresh cookie is
+ * first-party on the Vercel domain.
  *
- * Required Vercel env var (Production + Preview scope):
- *   API_PROXY_TARGET=https://project-aeris-09w4.onrender.com
+ * Required Vercel env var: API_PROXY_TARGET=https://project-aeris-09w4.onrender.com
  */
-
-export const config = {
-  runtime: 'nodejs',
-  maxDuration: 30,
-};
 
 const HOP_BY_HOP = new Set([
   'accept-encoding',
@@ -37,88 +29,71 @@ function getTargetBase() {
 }
 
 function rewriteSetCookie(cookie) {
-  // Backend sets SameSite=None for cross-site use. Since the proxy makes the
-  // cookie same-origin on Vercel, upgrade to Strict — more secure and ensures
-  // the cookie is sent on every fetch() call, not just top-level navigations.
   return cookie.replace(/(;\s*SameSite=)none/i, '$1Strict');
 }
 
-function errorResponse(message, status = 502) {
-  return Response.json(
-    { detail: message },
-    { status, headers: { 'cache-control': 'no-store' } }
-  );
-}
-
-function safeOutboundHeaders(requestHeaders) {
-  const headers = new Headers();
-  for (const [key, value] of requestHeaders.entries()) {
-    if (HOP_BY_HOP.has(key.toLowerCase())) continue;
-    headers.append(key, value);
-  }
-  if (!headers.has('x-forwarded-proto')) {
-    headers.set('x-forwarded-proto', 'https');
-  }
-  return headers;
-}
-
-async function proxy(request) {
+export default async function handler(req, res) {
   const targetBase = getTargetBase();
   if (!targetBase) {
-    return errorResponse(
-      'API proxy target is not configured. Set API_PROXY_TARGET on the Vercel project.',
-      500
-    );
+    res.status(500).json({ detail: 'API_PROXY_TARGET is not configured.' });
+    return;
   }
 
-  const incoming = new URL(request.url);
-  const method = (request.method || 'GET').toUpperCase();
+  // Build the upstream URL — Django needs a trailing slash.
+  const pathname = req.url.endsWith('/') ? req.url : `${req.url}/`;
+  const targetUrl = `${targetBase}${pathname}`;
 
-  // Django requires a trailing slash on every route.
-  const pathname = incoming.pathname.endsWith('/')
-    ? incoming.pathname
-    : `${incoming.pathname}/`;
+  // Forward request headers, dropping hop-by-hop ones.
+  const outHeaders = {};
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (HOP_BY_HOP.has(key.toLowerCase())) continue;
+    outHeaders[key] = value;
+  }
+  outHeaders['x-forwarded-proto'] = 'https';
 
-  const targetUrl = `${targetBase}${pathname}${incoming.search}`;
+  // Read request body for non-GET/HEAD requests.
+  let body;
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    body = await new Promise((resolve) => {
+      const chunks = [];
+      req.on('data', (chunk) => chunks.push(chunk));
+      req.on('end', () => resolve(Buffer.concat(chunks)));
+    });
+  }
 
   try {
     const upstream = await fetch(targetUrl, {
-      method,
-      headers: safeOutboundHeaders(request.headers),
-      body: method === 'GET' || method === 'HEAD'
-        ? undefined
-        : await request.arrayBuffer(),
+      method: req.method,
+      headers: outHeaders,
+      body: body || undefined,
       redirect: 'manual',
-      signal: request.signal,
     });
 
-    const responseHeaders = new Headers();
+    // Forward status and non-hop-by-hop response headers.
+    res.status(upstream.status);
     upstream.headers.forEach((value, key) => {
       const lower = key.toLowerCase();
       if (HOP_BY_HOP.has(lower) || lower === 'set-cookie') return;
-      responseHeaders.append(key, value);
+      res.setHeader(key, value);
     });
 
+    // Forward Set-Cookie headers, rewriting SameSite=None → Strict.
     const setCookies = upstream.headers.getSetCookie?.() ?? [];
-    for (const cookie of setCookies) {
-      responseHeaders.append('set-cookie', rewriteSetCookie(cookie));
+    if (setCookies.length > 0) {
+      res.setHeader('set-cookie', setCookies.map(rewriteSetCookie));
     }
 
-    responseHeaders.set('cache-control', 'no-store');
+    res.setHeader('cache-control', 'no-store');
 
-    const body = upstream.status === 204 || upstream.status === 304
-      ? null
-      : upstream.body;
+    if (upstream.status === 204 || upstream.status === 304) {
+      res.end();
+      return;
+    }
 
-    return new Response(body, {
-      status: upstream.status,
-      statusText: upstream.statusText,
-      headers: responseHeaders,
-    });
+    const responseBody = await upstream.arrayBuffer();
+    res.end(Buffer.from(responseBody));
   } catch (error) {
     console.error('[api-proxy] upstream request failed', error);
-    return errorResponse('API proxy request failed.');
+    res.status(502).json({ detail: 'API proxy request failed.' });
   }
 }
-
-export default { fetch: proxy };
