@@ -32,6 +32,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/auth/token/:path*",
+      "destination": "https://project-aeris-09w4.onrender.com/api/auth/token/:path*"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
