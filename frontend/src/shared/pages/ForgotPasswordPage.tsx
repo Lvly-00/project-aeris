@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
     Paper,
@@ -198,9 +198,10 @@ export default function ForgotPasswordPage() {
                             flexDirection: 'column',
                             zIndex: 1,
                             overflow: 'hidden',
+                            alignItems: 'center',
                         }}
                     >
-                        <Stack align="center" gap="xs" pt="sm" style={{ flex: 1 }}>
+                        <Stack align="center" gap="xs" pt="sm" style={{ flex: 1, width: '100%', maxWidth: rem(480) }}>
                           
                             <Center style={{ flex: 1, width: '100%', minHeight: 0 }}>
                                 <Box w="100%">{cardContent}</Box>

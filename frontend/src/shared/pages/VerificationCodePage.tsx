@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+﻿import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams, useLocation, Navigate } from 'react-router-dom';
 import {
   Anchor,
@@ -33,7 +33,7 @@ import {
 } from '../components/verification/verificationMeta';
 
 /**
- * Step 2 of the forgot-password flow — 6-digit verification code entry.
+ * Step 2 of the forgot-password flow ΓÇö 6-digit verification code entry.
  * Standalone page shared by PWA & Desktop (`?app=` decides the return login).
  * Requires `state.email` from ForgotPasswordPage; redirects back otherwise.
  */
@@ -288,10 +288,13 @@ export default function VerificationCodePage() {
             backgroundColor: 'var(--mantine-color-body)',
             overflowY: 'auto',
             overscrollBehavior: 'contain',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
           }}
         >
-          <Center style={{ minHeight: '100%', width: '100%' }}>
-            <Box w="100%" maw={rem(380)}>
+          <Center style={{ minHeight: '100%', width: '100%', maxWidth: rem(480) }}>
+            <Box w="100%" maw={rem(480)}>
               {panel}
             </Box>
           </Center>

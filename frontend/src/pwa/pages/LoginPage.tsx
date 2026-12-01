@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Paper,
@@ -78,7 +78,7 @@ export default function LoginPage() {
         };
     }, []);
 
-    // Detect iOS Safari — it never fires beforeinstallprompt
+    // Detect iOS Safari ΓÇö it never fires beforeinstallprompt
     const isIos = typeof window !== 'undefined' &&
         /iphone|ipad|ipod/i.test(navigator.userAgent) &&
         !(window as any).MSStream;
@@ -147,7 +147,7 @@ export default function LoginPage() {
                 return;
             }
 
-            // No navigate() needed — setUser() inside login() flips
+            // No navigate() needed ΓÇö setUser() inside login() flips
             // isAuthenticated and the router redirects automatically.
         } catch (err: any) {
             const mapped = mapLoginError(err);
@@ -211,9 +211,10 @@ export default function LoginPage() {
                     flexDirection: 'column',
                     zIndex: 1,
                     overflowY: 'auto',
+                    alignItems: 'center',
                 }}
             >
-                <Stack h="100%" gap="xs">
+                <Stack h="100%" gap="xs" style={{ width: '100%', maxWidth: rem(480) }}>
                     {/* TOP SECTION: Logo and Description */}
                     <Stack align="center" gap="xs" pt="md">
                         <Image
@@ -233,7 +234,7 @@ export default function LoginPage() {
                         </Text>
                     </Stack>
 
-                    {/* MIDDLE SECTION: The Form — vertically centred */}
+                    {/* MIDDLE SECTION: The Form ΓÇö vertically centred */}
                     <Center style={{ flex: 1 }}>
                         <Box w="100%">
                             <form onSubmit={form.onSubmit(handleSubmit)} style={{ width: '100%' }}>
@@ -417,14 +418,14 @@ export default function LoginPage() {
                 onClose={() => { setTwoFAOpen(false); setTwoFAEmail(''); setTwoFATimings(null); }}
                 email={twoFAEmail}
                 onSendCode={async () => {
-                    // Code was already sent by the login endpoint — no need to send again.
+                    // Code was already sent by the login endpoint ΓÇö no need to send again.
                     // But the modal expects this to exist. We use the login endpoint
                     // to re-trigger if needed. For now, just resolve.
                 }}
                 onVerify={async (code) => {
                     await verify2FALogin(twoFAEmail, code, rememberMe);
                 }}
-            onVerified={() => { /* verify2FALogin() already called setUser() — router handles redirect. */ }}
+            onVerified={() => { /* verify2FALogin() already called setUser() ΓÇö router handles redirect. */ }}
                 title="Verify it's you"
                 subtitle="You're verified. Opening your dashboard."
                 attemptsScope="login-2fa"
@@ -435,7 +436,7 @@ export default function LoginPage() {
                 resendable={false}
             />
 
-            {/* ── iOS "Add to Home Screen" bottom drawer ───────────────────── */}
+            {/* ΓöÇΓöÇ iOS "Add to Home Screen" bottom drawer ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
             {showIosDrawer && (
                 <Box
                     style={{
@@ -447,7 +448,7 @@ export default function LoginPage() {
                         justifyContent: 'flex-end',
                     }}
                 >
-                    {/* Dimmed backdrop — tap to dismiss */}
+                    {/* Dimmed backdrop ΓÇö tap to dismiss */}
                     <Box
                         onClick={dismissIosDrawer}
                         style={{
@@ -493,7 +494,7 @@ export default function LoginPage() {
                             </Box>
                             <Text fw={700} fz={18} ta="center">Install AERIS</Text>
                             <Text fz={13} c="dimmed" ta="center" lh={1.4}>
-                                Add to your Home Screen for quick access — works offline too.
+                                Add to your Home Screen for quick access ΓÇö works offline too.
                             </Text>
                         </Stack>
 
@@ -532,7 +533,7 @@ export default function LoginPage() {
                                         Tap{' '}
                                         <Text span fw={700} c={PRIMARY_ORANGE}>
                                             {/* iOS share icon in Unicode */}
-                                            ⎙ Share
+                                            ΓÄÖ Share
                                         </Text>
                                         {' '}at the bottom of your Safari screen
                                     </Text>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+﻿import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, useLocation, Navigate } from 'react-router-dom';
 import {
     Paper,
@@ -25,7 +25,7 @@ import SuccessModal from '../components/status/SuccessModal';
 const ORANGE = '#FF6B00';
 
 /**
- * Step 3 of the forgot-password flow — set a new password.
+ * Step 3 of the forgot-password flow ΓÇö set a new password.
  * Standalone page shared by PWA & Desktop (`?app=` decides the return login).
  * Requires `state.email` (+ optional code) from VerificationCodePage.
  */
@@ -93,7 +93,7 @@ export default function ResetPasswordPage() {
     }, [successOpened, backToLogin]);
 
     if (!email || !code) {
-        // Direct access without completing steps 1–2
+        // Direct access without completing steps 1ΓÇô2
         return <Navigate to={`/forgot-password?app=${app}`} replace />;
     }
 
@@ -229,9 +229,10 @@ export default function ResetPasswordPage() {
                             flexDirection: 'column',
                             zIndex: 1,
                             overflow: 'hidden',
+                            alignItems: 'center',
                         }}
                     >
-                        <Stack align="center" gap="xs" pt="sm" style={{ flex: 1 }}>
+                        <Stack align="center" gap="xs" pt="sm" style={{ flex: 1, width: '100%', maxWidth: rem(480) }}>
 
                             <Center style={{ flex: 1, width: '100%', minHeight: 0 }}>
                                 <Box w="100%">{cardContent}</Box>
