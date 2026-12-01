@@ -44,8 +44,12 @@ function redirectToExpiredLogin(): void {
  * interceptor and recurse on a failed refresh.
  */
 async function refreshAccessToken(): Promise<string> {
+  // Always call through the same-origin proxy path (/api/...) so the
+  // HttpOnly cookie is a first-party cookie from the browser's perspective.
+  // Using BACKEND_URL here would send the request cross-origin to Render,
+  // where the cookie is third-party and silently dropped by the browser.
   const response = await axios.post(
-    `${BACKEND_URL}/api/auth/token/refresh/`,
+    `${API_BASE_URL}/auth/token/refresh/`,
     {},
     {
       withCredentials: true,
@@ -194,10 +198,12 @@ export const authAPI = {
   acceptAgreement: () =>
     api.post('/accounts/accept-agreement/'),
   // The refresh token is an HttpOnly cookie. Plain axios keeps this call out
-  // of the `api` interceptors; the legacy argument is ignored.
+  // of the `api` interceptors. Must use API_BASE_URL (same-origin proxy path)
+  // — not BACKEND_URL — so the cookie is first-party on Vercel and not
+  // dropped by the browser as a third-party cookie.
   refresh: (_refresh?: string) =>
     axios.post(
-      `${BACKEND_URL}/api/auth/token/refresh/`,
+      `${API_BASE_URL}/auth/token/refresh/`,
       {},
       {
         withCredentials: true,
