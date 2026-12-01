@@ -63,21 +63,23 @@ export default function ResetPasswordPage() {
     const handleSubmit = async (values: { password: string; confirmPassword: string }) => {
         setLoading(true);
         setError('');
+        form.clearErrors();
         try {
             await authAPI.confirmPasswordReset(email, code, values.password);
             setSuccessOpened(true);
         } catch (err: any) {
             const data = err?.response?.data;
+            // Password-field errors (e.g. "must differ from current") go on the field.
             const passwordError = Array.isArray(data?.password)
                 ? String(data.password[0])
                 : typeof data?.password === 'string'
                     ? data.password
                     : undefined;
-            setError(
-                passwordError ??
-                data?.detail ??
-                AUTH_MESSAGES.SERVICE_UNAVAILABLE
-            );
+            if (passwordError) {
+                form.setFieldError('password', passwordError);
+            } else {
+                setError(data?.detail ?? AUTH_MESSAGES.SERVICE_UNAVAILABLE);
+            }
         } finally {
             setLoading(false);
         }
@@ -127,28 +129,29 @@ export default function ResetPasswordPage() {
 
             <form style={{ width: '100%' }} onSubmit={form.onSubmit(handleSubmit)}>
                 <Stack gap="md">
-                    <NoCopyPasswordInput
-                        label="Password *"
-                        placeholder="Enter Password"
-                        radius="md"
-                        visibilityToggleIcon={({ reveal }) =>
-                            reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
-                        }
-                        maxLength={128}
-                        {...form.getInputProps('password')}
-                        styles={{
-                            input: { height: rem(50) },
-                            ...labelStyles,
-                        }}
-                    />
-
-                    <Box w="100%" px={2}>
-                        <PasswordRequirements password={form.values.password} />
+                    <Box>
+                        <NoCopyPasswordInput
+                            label="New Password *"
+                            placeholder="Enter new password"
+                            radius="md"
+                            visibilityToggleIcon={({ reveal }) =>
+                                reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
+                            }
+                            maxLength={128}
+                            {...form.getInputProps('password')}
+                            styles={{
+                                input: { height: rem(50) },
+                                ...labelStyles,
+                            }}
+                        />
+                        <Box mt="xs">
+                            <PasswordRequirements password={form.values.password} />
+                        </Box>
                     </Box>
 
                     <NoCopyPasswordInput
                         label="Confirm Password *"
-                        placeholder="Confirm Password"
+                        placeholder="Confirm new password"
                         radius="md"
                         visibilityToggleIcon={({ reveal }) =>
                             reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />

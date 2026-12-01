@@ -873,6 +873,14 @@ class UserViewSet(viewsets.ModelViewSet):
             )
 
         user = reset_code.user
+
+        # Reject if the new password is the same as the current one.
+        if user.check_password(password):
+            return Response(
+                {"password": ["New password must be different from your current password."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         user.set_password(password)
         user.save(update_fields=["password"])
 
