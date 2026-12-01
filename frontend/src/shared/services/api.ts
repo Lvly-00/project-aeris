@@ -36,7 +36,7 @@ function redirectToExpiredLogin(): void {
  */
 async function refreshAccessToken(): Promise<string> {
   const response = await axios.post(
-    `${import.meta.env.VITE_BACKEND_URL}/api/auth/token/refresh/`,
+    '/api/auth/token/refresh/',
     {},
     {
       withCredentials: true,
@@ -188,7 +188,7 @@ export const authAPI = {
   // of the `api` interceptors; the legacy argument is ignored.
   refresh: (_refresh?: string) =>
     axios.post(
-      `${import.meta.env.VITE_BACKEND_URL}/api/auth/token/refresh/`,
+      '/api/auth/token/refresh/',
       {},
       {
         withCredentials: true,
