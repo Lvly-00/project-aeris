@@ -23,7 +23,7 @@ import { getVerificationTimings } from '../components/verification/verificationM
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import SuccessModal from '../components/status/SuccessModal';
 
-const ORANGE = '#FF6B00';
+const ORANGE = 'var(--mantine-color-orange-6)';
 
 /**
  * Step 1 of the forgot-password flow (FR-LG-003 / NFR-LG-003).
@@ -104,7 +104,7 @@ export default function ForgotPasswordPage() {
                     justifyContent: 'center',
                 }}
             >
-                <Envelope size="lg" color="#FA5401" strokeWidth={1} />
+                <Envelope size="lg" color="var(--mantine-color-orange-6)" strokeWidth={1} />
             </Box>
 
             <Title order={3} fw={700} ta="center">
@@ -119,11 +119,14 @@ export default function ForgotPasswordPage() {
             <form style={{ width: '100%' }} onSubmit={form.onSubmit(handleSubmit)}>
                 <Stack gap="md" align="center">
                     <TextInput
-                        label="Email *"
+                        label="Email"
                         placeholder="admin@gmail.com"
+                        size="md"
                         radius="md"
+                        withAsterisk
                         maxLength={254}
                         {...form.getInputProps('email')}
+                        leftSection={<Envelope width={17} height={17} color="var(--mantine-color-dimmed)" />}
                         styles={{
                             root: { width: '100%' },
                             input: { height: rem(50) },
@@ -152,7 +155,7 @@ export default function ForgotPasswordPage() {
                             type="submit"
                             h={54}
                             radius="md"
-                            color="#FA5401"
+                            color="orange"
                             loading={loading}
                             style={{ fontSize: rem(16), fontWeight: 700 }}
                         >

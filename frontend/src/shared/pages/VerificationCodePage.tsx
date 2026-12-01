@@ -39,7 +39,7 @@ import {
  * Requires `state.email` from ForgotPasswordPage; redirects back otherwise.
  */
 
-const ORANGE = '#FF6B00';
+const ORANGE = 'var(--mantine-color-orange-6)';
 
 export default function VerificationCodePage() {
   const navigate = useNavigate();

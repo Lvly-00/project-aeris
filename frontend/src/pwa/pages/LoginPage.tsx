@@ -18,7 +18,7 @@ import {
     useComputedColorScheme
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { ArrowToBottom, ChevronRight, Eye, EyeSlash, InfoCircle } from '@boxicons/react';
+import { ArrowToBottom, ChevronRight, Envelope, Eye, EyeSlash, InfoCircle, Lock } from '@boxicons/react';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { AUTH_MESSAGES, mapLoginError } from '../../shared/utils/authErrors';
 import type { VerificationTimings } from '../../shared/types';
@@ -167,7 +167,7 @@ export default function LoginPage() {
         }
     };
 
-    const PRIMARY_ORANGE = '#FF5A05';
+    const PRIMARY_ORANGE = 'var(--mantine-color-orange-6)';
 
     const labelStyles = {
         label: {
@@ -244,9 +244,10 @@ export default function LoginPage() {
                                         placeholder="you@barangay.local"
                                         radius="md"
                                         size="md"
-                                        withAsterisk={false}
+                                        withAsterisk
                                         maxLength={254}
                                         {...form.getInputProps('email')}
+                                        leftSection={<Envelope width={17} height={17} color="var(--mantine-color-dimmed)" />}
                                         styles={{
                                             input: { height: rem(50) },
                                             ...labelStyles,
@@ -258,9 +259,10 @@ export default function LoginPage() {
                                         placeholder="Enter your password"
                                         radius="md"
                                         size="md"
-                                        withAsterisk={false}
+                                        withAsterisk
                                         maxLength={128}
                                         {...form.getInputProps('password')}
+                                        leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
                                         visibilityToggleIcon={({ reveal }) =>
                                             reveal ? <EyeSlash  width={18} height={18} /> : <Eye  width={18} height={18} />
                                         }
@@ -306,7 +308,7 @@ export default function LoginPage() {
                                         mt="xs"
                                         loading={loading}
                                         disabled={throttleSeconds > 0}
-                                        color="#FA5401"
+                                        color="orange"
                                         style={{ fontWeight: 700 }}
                                     >
                                         {throttleSeconds > 0 ? `Retry in ${throttleSeconds}s` : 'Log In'}

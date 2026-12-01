@@ -15,7 +15,7 @@ interface ModalFieldLabelProps {
  */
 export function ModalFieldLabel({ children, required }: ModalFieldLabelProps) {
   return (
-    <Text component="span" fz={rem(13.5)} fw={600} lh={1.35}>
+    <Text component="span" fz={rem(13.5)} fw={600} lh={1.35} c={ORANGE}>
       {children}
       {required && (
         <Text component="span" c={ORANGE} fw={700} aria-hidden>

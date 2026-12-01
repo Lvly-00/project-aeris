@@ -17,7 +17,7 @@ import {
   useComputedColorScheme,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { CheckShield, Eye, EyeSlash, InfoCircle } from '@boxicons/react';
+import { CheckShield, Envelope, Eye, EyeSlash, InfoCircle, Lock } from '@boxicons/react';
 import { useAuth } from '../../shared/hooks/useAuth';
 import { AUTH_MESSAGES, mapLoginError } from '../../shared/utils/authErrors';
 import { clearTokens } from '../../shared/utils/tokenStorage';
@@ -121,7 +121,7 @@ export default function LoginPage() {
     }
   };
 
-  const ORANGE = '#FF6B00';
+  const ORANGE = 'var(--mantine-color-orange-6)';
 
   const labelStyles = {
     label: {
@@ -182,9 +182,10 @@ export default function LoginPage() {
                 placeholder="you@gmail.com"
                 size="md"
                 radius="md"
-                withAsterisk={false}
+                withAsterisk
                 maxLength={254}
                 {...form.getInputProps('email')}
+                leftSection={<Envelope width={17} height={17} color="var(--mantine-color-dimmed)" />}
                 styles={{
                   input: { height: rem(50) },
                   ...labelStyles,
@@ -196,9 +197,10 @@ export default function LoginPage() {
                 placeholder="Enter your password"
                 size="md"
                 radius="md"
-                withAsterisk={false}
+                withAsterisk
                 maxLength={128}
                 {...form.getInputProps('password')}
+                leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
                 visibilityToggleIcon={({ reveal }) =>
                   reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                 }
@@ -249,7 +251,7 @@ export default function LoginPage() {
                 mt="md"
                 loading={loading}
                 disabled={throttleSeconds > 0}
-                color="#FA5401"
+                color="orange"
                 style={{ fontSize: rem(16), fontWeight: 700 }}
               >
                 {throttleSeconds > 0 ? `Retry in ${throttleSeconds}s` : 'Log In'}

@@ -17,14 +17,14 @@ import {
     rem,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { Check, Eye, EyeSlash, InfoCircle, Key } from '@boxicons/react';
+import { Check, Eye, EyeSlash, InfoCircle, Key, Lock } from '@boxicons/react';
 import { authAPI } from '../services/api';
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import { validatePassword } from '../utils/password';
 import PasswordRequirements from '../components/PasswordRequirements';
 import NoCopyPasswordInput from '../components/NoCopyPasswordInput';
 
-const ORANGE = '#FF6B00';
+const ORANGE = 'var(--mantine-color-orange-6)';
 
 /**
  * Step 3 of the forgot-password flow ΓÇö set a new password.
@@ -117,7 +117,7 @@ export default function ResetPasswordPage() {
                     justifyContent: 'center',
                 }}
             >
-                <Key width={isPwa ? 32 : 38} height={isPwa ? 32 : 38} color="#FA5401" strokeWidth={2} />
+                <Key width={isPwa ? 32 : 38} height={isPwa ? 32 : 38} color="var(--mantine-color-orange-6)" strokeWidth={2} />
             </Box>
 
             <Title order={3} fw={700} ta="center">
@@ -133,9 +133,12 @@ export default function ResetPasswordPage() {
                 <Stack gap="md">
                     <Box>
                         <NoCopyPasswordInput
-                            label="New Password *"
+                            label="New Password"
                             placeholder="Enter new password"
+                            size="md"
                             radius="md"
+                            withAsterisk
+                            leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
                             visibilityToggleIcon={({ reveal }) =>
                                 reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                             }
@@ -152,9 +155,12 @@ export default function ResetPasswordPage() {
                     </Box>
 
                     <NoCopyPasswordInput
-                        label="Confirm Password *"
+                        label="Confirm Password"
                         placeholder="Confirm new password"
+                        size="md"
                         radius="md"
+                        withAsterisk
+                        leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
                         visibilityToggleIcon={({ reveal }) =>
                             reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                         }
@@ -187,7 +193,7 @@ export default function ResetPasswordPage() {
                             type="submit"
                             h={54}
                             radius="md"
-                            color="#FA5401"
+                            color="orange"
                             loading={loading}
                             style={{ fontSize: rem(16), fontWeight: 700 }}
                         >

@@ -1,9 +1,6 @@
 import { Stack, TextInput } from '@mantine/core';
 import { User } from '@boxicons/react';
 
-import { ModalFieldLabel } from '../../modals/ModalFieldLabel';
-import { useModalAccent } from '../../modals/modalTheme';
-
 interface EditNameFieldsProps {
   firstName: string;
   lastName: string;
@@ -12,7 +9,17 @@ interface EditNameFieldsProps {
   onLastNameChange: (value: string) => void;
 }
 
-/** The two fields of the name form, sharing one label and icon treatment. */
+const DIMMED = 'var(--mantine-color-dimmed)';
+
+const labelStyles = {
+  label: {
+    color: 'var(--mantine-color-orange-6)',
+    fontWeight: 600 as const,
+    fontSize: '13px',
+    marginBottom: '4px',
+  },
+};
+
 export function EditNameFields({
   firstName,
   lastName,
@@ -20,12 +27,11 @@ export function EditNameFields({
   onFirstNameChange,
   onLastNameChange,
 }: EditNameFieldsProps) {
-  const { accent } = useModalAccent();
-
   return (
     <Stack gap="md">
       <TextInput
-        label={<ModalFieldLabel required>First name</ModalFieldLabel>}
+        label="First name"
+        withAsterisk
         placeholder="Enter first name"
         value={firstName}
         onChange={(event) => onFirstNameChange(event.currentTarget.value)}
@@ -34,11 +40,12 @@ export function EditNameFields({
         size="md"
         maxLength={100}
         autoComplete="given-name"
-        leftSection={<User width={17} height={17} color={accent} />}
+        leftSection={<User width={17} height={17} color={DIMMED} />}
+        styles={labelStyles}
       />
-
       <TextInput
-        label={<ModalFieldLabel required>Last name</ModalFieldLabel>}
+        label="Last name"
+        withAsterisk
         placeholder="Enter last name"
         value={lastName}
         onChange={(event) => onLastNameChange(event.currentTarget.value)}
@@ -47,7 +54,8 @@ export function EditNameFields({
         size="md"
         maxLength={100}
         autoComplete="family-name"
-        leftSection={<User width={17} height={17} color={accent} />}
+        leftSection={<User width={17} height={17} color={DIMMED} />}
+        styles={labelStyles}
       />
     </Stack>
   );

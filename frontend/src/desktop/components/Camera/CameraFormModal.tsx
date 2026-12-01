@@ -1,6 +1,6 @@
 import {
-  Modal, Stack, TextInput, Select, Group, Button,
-  Text, FileButton, Box, Title, ActionIcon
+  Modal, Stack, TextInput, Select, Group, Button, Box, Divider,
+  Text, FileButton, Title, ActionIcon
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
 import { useEffect } from 'react';
@@ -8,6 +8,15 @@ import { Broadcast, Camera, FolderOpen, GlobeAlt, Video, X } from '@boxicons/rea
 
 const ORANGE = '#FF6B00';
 const SUBMIT = '#FF5722';
+
+const labelStyles = {
+  label: {
+    color: 'var(--mantine-color-orange-6)',
+    fontWeight: 600 as const,
+    fontSize: '13px',
+    marginBottom: '4px',
+  },
+};
 
 interface CameraFormModalProps {
   opened: boolean;
@@ -114,39 +123,34 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
           <X width={24} height={24} />
         </ActionIcon>
       </Group>
-      <hr style={{ border: '0.5px solid var(--mantine-color-default-border)', marginBottom: '25px' }} />
+      <Divider mx="-xl" mb="xl" />
 
       <form onSubmit={handleSubmit}>
         <Stack gap="lg">
           <TextInput
-            label={
-              <Text size="sm" fw={700} mb={5}>
-                Camera Name <span style={{ color: 'red' }}>*</span>
-              </Text>
-            }
+            label="Camera Name"
+            withAsterisk
             placeholder="Enter Camera Name"
             maxLength={200}
             {...form.getInputProps('name')}
             radius="md"
             size="md"
             leftSection={<Camera width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
-            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' } }}
+            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
           />
 
           <Box>
-            <Text size="sm" fw={700} mb={5}>
-              Source URL / Path <span style={{ color: 'red' }}>*</span>
-            </Text>
-
-            {form.values.stream_type === 'MP4' && (
+            {/* {form.values.stream_type === 'MP4' && (
               <Text fw={600} c="dimmed" mb={4} size="xs">
                 Video file on the machine running the AI service — use Locate File
                 to store its full path
               </Text>
-            )}
+            )} */}
 
             <Group gap="xs" align="flex-start" wrap="wrap">
               <TextInput
+                label="Source URL / Path"
+                withAsterisk
                 placeholder={form.values.stream_type === 'MP4' ? "Select a file..." : "rtsp://..."}
                 maxLength={255}
                 {...form.getInputProps('stream_url')}
@@ -156,35 +160,39 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
                 styles={{
                   root: { flex: '1 1 0', minWidth: 0 },
                   input: { border: '1.5px solid var(--mantine-color-default-border)' },
+                  ...labelStyles,
                 }}
               />
 
               {form.values.stream_type === 'MP4' && (
-                <FileButton onChange={handleFileSelect} accept="video/mp4">
-                  {(props) => (
-                    <Button
-                      {...props}
-                      variant="outline"
-                      color="gray"
-                      h={42}
-                      radius="md"
-                      leftSection={<FolderOpen width={18} height={18} />}
-                      styles={{ root: { border: '1.5px solid var(--mantine-color-default-border)', flexShrink: 0 } }}
-                    >
-                      Locate File
-                    </Button>
-                  )}
-                </FileButton>
+                <Box style={{ flexShrink: 0 }}>
+                  {/* Invisible label spacer so the button aligns with the input field */}
+                  <Text fz="13px" fw={600} style={{ visibility: 'hidden', marginBottom: '4px' }}>
+                    &nbsp;
+                  </Text>
+                  <FileButton onChange={handleFileSelect} accept="video/mp4">
+                    {(props) => (
+                      <Button
+                        {...props}
+                        variant="outline"
+                        color="gray"
+                        h={42}
+                        radius="md"
+                        leftSection={<FolderOpen width={18} height={18} />}
+                        styles={{ root: { border: '1.5px solid var(--mantine-color-default-border)' } }}
+                      >
+                        Locate File
+                      </Button>
+                    )}
+                  </FileButton>
+                </Box>
               )}
             </Group>
           </Box>
 
           <Select
-            label={
-              <Text size="sm" fw={700} mb={5}>
-                Stream Type <span style={{ color: 'red' }}>*</span>
-              </Text>
-            }
+            label="Stream Type"
+            withAsterisk
             placeholder="Select type"
             data={[
               { value: 'RTSP', label: 'RTSP Stream' },
@@ -195,49 +203,53 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
             size="md"
             comboboxProps={{ zIndex: 1200 }}
             leftSection={<Video width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
-            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' } }}
+            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
           />
 
           <TextInput
-            label={
-              <Text size="sm" fw={700} mb={5}>
-                Location Name
-              </Text>
-            }
+            label="Location Name"
             placeholder="e.g., Barangay Hall Entrance"
             maxLength={255}
             {...form.getInputProps('location_name')}
             radius="md"
             size="md"
             leftSection={<GlobeAlt width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
-            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' } }}
+            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
           />
 
           {/* Footer Actions */}
-          <Group grow mt="lg">
-            <Button
-              variant="outline"
-              color="gray"
-              radius="md"
-              size="md"
-              h={48}
-              onClick={onClose}
-              styles={{ root: { border: '1.5px solid var(--mantine-color-default-border)' } }}
-            >
-              Cancel
-            </Button>
-            <Button
-              bg={SUBMIT}
-              radius="md"
-              size="md"
-              h={48}
-              type="submit"
-              loading={loading}
-              styles={{ root: { backgroundColor: SUBMIT } }}
-            >
-              {initialValues ? 'Update Camera' : 'Add Camera'}
-            </Button>
-          </Group>
+          <Box
+            mx="-xl"
+            px="xl"
+            pt="md"
+            mt="md"
+            style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}
+          >
+            <Group grow gap="sm">
+              <Button
+                variant="default"
+                color="gray"
+                size="md"
+                h={48}
+                radius="md"
+                fw={600}
+                onClick={onClose}
+              >
+                Cancel
+              </Button>
+              <Button
+                color="orange"
+                size="md"
+                h={48}
+                radius="md"
+                fw={700}
+                type="submit"
+                loading={loading}
+              >
+                {initialValues ? 'Update Camera' : 'Add Camera'}
+              </Button>
+            </Group>
+          </Box>
         </Stack>
       </form>
     </Modal>

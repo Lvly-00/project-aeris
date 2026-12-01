@@ -3,8 +3,6 @@ import { Lock } from '@boxicons/react';
 
 import PasswordRequirements from '../../PasswordRequirements';
 import NoCopyPasswordInput from '../../NoCopyPasswordInput';
-import { ModalFieldLabel } from '../../modals/ModalFieldLabel';
-import { useModalAccent } from '../../modals/modalTheme';
 
 interface ChangePasswordFieldsProps {
   currentPassword: string;
@@ -16,10 +14,17 @@ interface ChangePasswordFieldsProps {
   onConfirmPasswordChange: (value: string) => void;
 }
 
-/**
- * One column, three fields: at phone width a two-column password row squeezes
- * both inputs until the labels wrap, so the fields stack and stay readable.
- */
+const DIMMED = 'var(--mantine-color-dimmed)';
+
+const labelStyles = {
+  label: {
+    color: 'var(--mantine-color-orange-6)',
+    fontWeight: 600 as const,
+    fontSize: '13px',
+    marginBottom: '4px',
+  },
+};
+
 export function ChangePasswordFields({
   currentPassword,
   newPassword,
@@ -29,12 +34,11 @@ export function ChangePasswordFields({
   onNewPasswordChange,
   onConfirmPasswordChange,
 }: ChangePasswordFieldsProps) {
-  const { accent } = useModalAccent();
-
   return (
     <Stack gap="md">
       <NoCopyPasswordInput
-        label={<ModalFieldLabel required>Current password</ModalFieldLabel>}
+        label="Current password"
+        withAsterisk
         placeholder="Enter your current password"
         value={currentPassword}
         onChange={(event) => onCurrentPasswordChange(event.currentTarget.value)}
@@ -43,12 +47,14 @@ export function ChangePasswordFields({
         size="md"
         maxLength={128}
         autoComplete="current-password"
-        leftSection={<Lock width={17} height={17} color={accent} />}
+        leftSection={<Lock width={17} height={17} color={DIMMED} />}
+        styles={labelStyles}
       />
 
       <Box>
         <NoCopyPasswordInput
-          label={<ModalFieldLabel required>New password</ModalFieldLabel>}
+          label="New password"
+          withAsterisk
           placeholder="Enter a new password"
           value={newPassword}
           onChange={(event) => onNewPasswordChange(event.currentTarget.value)}
@@ -57,16 +63,17 @@ export function ChangePasswordFields({
           size="md"
           maxLength={128}
           autoComplete="new-password"
-          leftSection={<Lock width={17} height={17} color={accent} />}
+          leftSection={<Lock width={17} height={17} color={DIMMED} />}
+          styles={labelStyles}
         />
-
         <Box mt="xs">
           <PasswordRequirements password={newPassword} />
         </Box>
       </Box>
 
       <NoCopyPasswordInput
-        label={<ModalFieldLabel required>Confirm new password</ModalFieldLabel>}
+        label="Confirm new password"
+        withAsterisk
         placeholder="Re-enter your new password"
         value={confirmPassword}
         onChange={(event) => onConfirmPasswordChange(event.currentTarget.value)}
@@ -75,7 +82,8 @@ export function ChangePasswordFields({
         size="md"
         maxLength={128}
         autoComplete="new-password"
-        leftSection={<Lock width={17} height={17} color={accent} />}
+        leftSection={<Lock width={17} height={17} color={DIMMED} />}
+        styles={labelStyles}
       />
     </Stack>
   );

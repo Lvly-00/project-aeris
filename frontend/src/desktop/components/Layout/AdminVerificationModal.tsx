@@ -67,11 +67,8 @@ export function AdminVerificationModal({
 
       <Stack gap="lg">
         <NoCopyPasswordInput
-          label={
-            <Text size="sm" fw={600} mb={5}>
-              Password <span style={{ color: 'red' }}>*</span>
-            </Text>
-          }
+          label="Password"
+          withAsterisk
           placeholder="Enter admin password"
           maxLength={128}
           value={password}
@@ -84,7 +81,7 @@ export function AdminVerificationModal({
           leftSection={<Lock width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
           styles={{
             input: { border: '1.5px solid var(--mantine-color-default-border)' },
-            label: { marginBottom: '5px' },
+            label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '5px' },
           }}
         />
 

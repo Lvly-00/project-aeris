@@ -302,6 +302,7 @@ export default function SettingsPage() {
             <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
               <TextInput
                 label="Contact Name"
+                withAsterisk
                 placeholder="e.g. Barangay Tanod"
                 value={contactName}
                 onChange={(e) => {
@@ -309,12 +310,16 @@ export default function SettingsPage() {
                   if (nameError) setNameError(null);
                 }}
                 error={nameError}
-                size="sm"
+                size="md"
                 radius="md"
                 maxLength={100}
+                styles={{
+                  label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '4px' },
+                }}
               />
               <TextInput
                 label="Contact Number"
+                withAsterisk
                 placeholder="e.g. 0917 123 4567"
                 value={contactNumber}
                 onChange={(e) => {
@@ -322,9 +327,12 @@ export default function SettingsPage() {
                   if (numberError) setNumberError(null);
                 }}
                 error={numberError}
-                size="sm"
+                size="md"
                 radius="md"
                 maxLength={20}
+                styles={{
+                  label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '4px' },
+                }}
               />
             </SimpleGrid>
 
