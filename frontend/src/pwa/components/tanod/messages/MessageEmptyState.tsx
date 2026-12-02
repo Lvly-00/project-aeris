@@ -1,11 +1,10 @@
 import { Paper, Stack, Text, ThemeIcon, rem } from '@mantine/core';
 import { Inbox } from '@boxicons/react';
 
-/** Empty inbox, framed like the Incidents page's "All clear" panel. */
+/** Empty inbox — no border, grey icon, consistent with other empty states. */
 export function MessageEmptyState() {
   return (
     <Paper
-      withBorder
       p="xl"
       py={rem(72)}
       ta="center"
@@ -13,7 +12,7 @@ export function MessageEmptyState() {
       bg="var(--mantine-color-body)"
     >
       <Stack align="center" gap="sm">
-        <ThemeIcon size={rem(64)} radius="xl" variant="light" color="orange">
+        <ThemeIcon size={rem(64)} radius="xl" variant="light" color="gray">
           <Inbox width={30} height={30} aria-hidden />
         </ThemeIcon>
 

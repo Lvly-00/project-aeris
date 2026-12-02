@@ -216,29 +216,24 @@ export default function LoginPage() {
             >
                 <Stack h="100%" gap="xs" style={{ width: '100%', maxWidth: rem(480) }}>
                     {/* TOP SECTION: Logo and Description */}
-                    <Stack align="center" gap="xs" pt="md">
+                    <Center flex={1} style={{ flexDirection: 'column' }}>
                         <Image
                             src="/icon.png"
                             alt="Aeris Logo"
-                            w={{ base: 120, xs: 150 }}
-                            fit="contain"
+                            w={180}
+                            mb="md"
                         />
-                        <Text
-                            ta="center"
-                            c="dimmed"
-                            fz={rem(13)}
-                            lh={1.4}
-                            style={{ maxWidth: '90%' }}
-                        >
+
+                        <Text ta="center" c="dimmed" fz="sm" fw={500} style={{ maxWidth: 300, lineHeight: 1.4 }}>
                             AI-Assisted Emergency Response and Incident Surveillance System.
                         </Text>
-                    </Stack>
+                    </Center>
 
-                    {/* MIDDLE SECTION: The Form ΓÇö vertically centred */}
+                    {/* MIDDLE SECTION: The Form  vertically centred */}
                     <Center style={{ flex: 1 }}>
                         <Box w="100%">
                             <form onSubmit={form.onSubmit(handleSubmit)} style={{ width: '100%' }}>
-                                <Stack gap="sm">
+                                <Stack gap="md">
                                     <TextInput
                                         label="Email"
                                         placeholder="you@barangay.local"
@@ -264,7 +259,7 @@ export default function LoginPage() {
                                         {...form.getInputProps('password')}
                                         leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
                                         visibilityToggleIcon={({ reveal }) =>
-                                            reveal ? <EyeSlash  width={18} height={18} /> : <Eye  width={18} height={18} />
+                                            reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                                         }
                                         styles={{
                                             input: { height: rem(50) },
@@ -294,7 +289,7 @@ export default function LoginPage() {
                                     </Group>
 
                                     {(error || sessionExpired) && (
-                                        <Alert icon={<InfoCircle  width={ 14 } height={ 14 } />} color={sessionExpired && !error ? 'orange' : 'red'} p="xs">
+                                        <Alert icon={<InfoCircle width={14} height={14} />} color={sessionExpired && !error ? 'orange' : 'red'} p="xs">
                                             {error || AUTH_MESSAGES.SESSION_EXPIRED}
                                         </Alert>
                                     )}
@@ -351,7 +346,7 @@ export default function LoginPage() {
                                                     }}
                                                 >
                                                     <ArrowToBottom
-                                                         width={20} height={20}
+                                                        width={20} height={20}
                                                         strokeWidth={2.5}
                                                         color={PRIMARY_ORANGE}
                                                     />
@@ -385,7 +380,7 @@ export default function LoginPage() {
 
                                                 {/* Arrow */}
                                                 <ChevronRight
-                                                     width={22} height={22}
+                                                    width={22} height={22}
                                                     strokeWidth={2.5}
                                                     color={PRIMARY_ORANGE}
                                                     style={{
@@ -427,7 +422,7 @@ export default function LoginPage() {
                 onVerify={async (code) => {
                     await verify2FALogin(twoFAEmail, code, rememberMe);
                 }}
-            onVerified={() => { /* verify2FALogin() already called setUser() ΓÇö router handles redirect. */ }}
+                onVerified={() => { /* verify2FALogin() already called setUser() ΓÇö router handles redirect. */ }}
                 title="Verify it's you"
                 subtitle="You're verified. Redirecting you now."
                 attemptsScope="login-2fa"

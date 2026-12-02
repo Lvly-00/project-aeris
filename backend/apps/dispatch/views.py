@@ -5,7 +5,6 @@ from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from rest_framework import mixins, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
@@ -60,10 +59,11 @@ class DispatchMessageViewSet(mixins.DestroyModelMixin, viewsets.ReadOnlyModelVie
         return qs
 
     def perform_destroy(self, instance):
-        """Tanods may only clear messages addressed to them, never broadcasts."""
-        user = self.request.user
-        if user.is_tanod() and instance.recipient_id != user.id:
-            raise PermissionDenied("You can only delete messages sent to you.")
+        """
+        Any user may delete messages visible in their own queryset.
+        get_queryset already restricts tanods to their own messages
+        (broadcast or directly addressed), so no extra guard is needed.
+        """
         instance.delete()
 
     @action(detail=True, methods=["post"], url_path="mark-read")

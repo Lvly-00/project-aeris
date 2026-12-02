@@ -10,7 +10,7 @@ import {
   Text,
   ThemeIcon,
 } from '@mantine/core';
-import { Inbox } from '@boxicons/react';
+import { Bell, Inbox } from '@boxicons/react';
 
 import type { AppNotification } from '../../../shared/types/index';
 import { groupByDay } from './notificationMeta';
@@ -49,11 +49,11 @@ function NotificationListEmpty() {
   return (
     <Center py="xl">
       <Stack align="center" gap="sm">
-        <ThemeIcon size={rem(52)} radius="xl" variant="light" color="orange">
-          <Inbox width={26} height={26} />
+        <ThemeIcon size={rem(64)} radius="xl" variant="light" color="gray">
+          <Bell width={30} height={30} />
         </ThemeIcon>
-        <Text fw={600}>No notifications yet</Text>
-        <Text size="sm" c="dimmed" ta="center" maw={260}>
+        <Text fw={700} fz={rem(17)}>No notifications yet</Text>
+        <Text size="sm" c="dimmed" ta="center" maw={260} lh={1.5}>
           Incident alerts and dispatch orders appear here as they happen.
         </Text>
       </Stack>

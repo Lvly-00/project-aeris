@@ -15,6 +15,7 @@ import {
     Box,
     ActionIcon,
     Menu,
+    ThemeIcon,
 } from '@mantine/core';
 import { DotsVerticalRounded, Filter, History, Trash } from '@boxicons/react';
 import { Link } from 'react-router-dom';
@@ -223,13 +224,14 @@ export default function MessageHistoryPage() {
                         <Text size="sm" c="dimmed">Failed to load message history.</Text>
                     </Alert>
                 ) : visible.length === 0 ? (
-                    <Paper p="xl" py={80} ta="center" radius="md" bg="var(--mantine-color-body)">
+                    <Paper p="xl" py={rem(72)} ta="center" radius="md" bg="var(--mantine-color-body)">
                         <Stack align="center" gap="sm">
-                            <History width={48} height={48} color="#adb5bd" />
-                            <Text fw={400} c="dimmed">
-                                No{filter !== 'all'
-                                    ? ` ${FILTER_OPTIONS.find((o) => o.value === filter)?.label.toLowerCase()}`
-                                    : ''} history found.
+                            <ThemeIcon size={rem(64)} radius="xl" variant="light" color="gray">
+                                <History width={30} height={30} />
+                            </ThemeIcon>
+                            <Text fw={700} fz={rem(17)}>No history found</Text>
+                            <Text size="sm" c="dimmed" maw={260} lh={1.5}>
+                                {filter === 'all' ? 'Messages from resolved incidents will appear here.' : `No ${FILTER_OPTIONS.find((o) => o.value === filter)?.label.toLowerCase()} messages found.`}
                             </Text>
                         </Stack>
                     </Paper>

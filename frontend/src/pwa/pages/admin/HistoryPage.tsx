@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Container, Title, Text, Group, Stack, rem, Select, Alert, ActionIcon, Menu, Checkbox, Button, Box, Paper } from '@mantine/core';
+import { Container, Title, Text, Group, Stack, rem, Select, Alert, ActionIcon, Menu, Checkbox, Button, Box, Paper, ThemeIcon } from '@mantine/core';
 import { DotsVerticalRounded, Filter, Trash, History } from '@boxicons/react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -221,11 +221,14 @@ export default function HistoryPage() {
                         <Text size="sm" c="dimmed">Failed to load incident history.</Text>
                     </Alert>
                 ) : visibleIncidents.length === 0 ? (
-                    <Paper p="xl" py={80} ta="center" radius="md" bg="var(--mantine-color-body)">
+                    <Paper p="xl" py={rem(72)} ta="center" radius="md" bg="var(--mantine-color-body)">
                         <Stack align="center" gap="sm">
-                            <History width={48} height={48} color="#adb5bd" />
-                            <Text fw={400} c="dimmed">
-                                No {filter === 'all' ? '' : filter.toLowerCase() + ' '}history found.
+                            <ThemeIcon size={rem(64)} radius="xl" variant="light" color="gray">
+                                <History width={30} height={30} />
+                            </ThemeIcon>
+                            <Text fw={700} fz={rem(17)}>No history found</Text>
+                            <Text size="sm" c="dimmed" maw={260} lh={1.5}>
+                                {filter === 'all' ? 'Resolved and dismissed incidents will appear here.' : `No ${filter.toLowerCase()} incidents found.`}
                             </Text>
                         </Stack>
                     </Paper>

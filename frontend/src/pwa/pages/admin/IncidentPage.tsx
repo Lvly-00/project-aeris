@@ -273,7 +273,6 @@ export default function IncidentsPage() {
           <IncidentCardSkeletonList />
         ) : incidents.length === 0 ? (
           <Paper
-            withBorder
             p="xl"
             py={rem(72)}
             ta="center"
@@ -281,11 +280,11 @@ export default function IncidentsPage() {
             bg="var(--mantine-color-body)"
           >
             <Stack align="center" gap="sm">
-              <ThemeIcon size={rem(64)} radius="xl" variant="light" color="orange">
+              <ThemeIcon size={rem(64)} radius="xl" variant="light" color="gray">
                 <Siren width={30} height={30} />
               </ThemeIcon>
 
-              <Text fw={700}>All clear</Text>
+              <Text fw={700}>No incidents detected yet</Text>
 
               <Text size="sm" c="dimmed" maw={260}>
                 No active incidents right now. New detections will appear here
