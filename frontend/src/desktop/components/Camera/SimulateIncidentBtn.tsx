@@ -57,12 +57,11 @@ export function SimulateIncidentBtn({ cameras }: Props) {
       notifications.show({
         title: 'Simulation Sent',
         message: randomCam
-          ? `${TYPE_LABEL[incidentType] ?? incidentType} on ${randomCam.name} — ${shown} detection${
-              shown === 1 ? '' : 's'
-            } to review`
+          ? `${TYPE_LABEL[incidentType] ?? incidentType} on ${randomCam.name} — ${shown} detection${shown === 1 ? '' : 's'
+          } to review`
           : `${TYPE_LABEL[incidentType] ?? incidentType} (no camera selected)`,
         color: 'orange',
-        icon: <BoltCircle  width={16} height={16} />,
+        icon: <BoltCircle width={16} height={16} />,
       });
     } catch (error: any) {
       console.error('[SIMULATE] ERROR:', error?.response?.data || error);
@@ -85,8 +84,10 @@ export function SimulateIncidentBtn({ cameras }: Props) {
     <Button
       type="button"
       variant="filled"
-      color="orange"
-      leftSection={<Bolt  width={ 20 } height={ 20 } fill="white" />}
+      color="red"
+      radius="md"
+      h={40}
+      leftSection={<Bolt width={18} height={18} fill="white" />}
       onClick={handleSimulate}
       loading={loading}
       disabled={loading || !hasCamera(cameras)}

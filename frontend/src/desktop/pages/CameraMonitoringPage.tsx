@@ -190,8 +190,10 @@ export default function CameraMonitoringPage() {
               <Group>
                 <SimulateIncidentBtn cameras={cameras} />
                 <Button
-                  bg="#ff5700"
-                  leftSection={<Plus width={20} height={20} strokeWidth={3} />}
+                  leftSection={<Plus width={18} height={18} />}
+                  color="orange"
+                  radius="md"
+                  h={40}
                   onClick={() => { setEditingCamera(null); setModalOpen(true); }}
                 >
                   Add Camera
@@ -227,7 +229,7 @@ export default function CameraMonitoringPage() {
           {isLoading && cameras.length === 0 ? (
             <CameraGridSkeleton layout={layout} />
           ) : cameras.length === 0 ? (
-            <Paper p={220} ta="center"  radius="md" bg="var(--mantine-color-body)">
+            <Paper p={220} ta="center" radius="md" bg="var(--mantine-color-body)">
               <Stack align="center" gap="sm">
                 <CameraSlash width={48} height={48} color="#adb5bd" />
                 <Text fw={400} c="dimmed">No cameras found.</Text>

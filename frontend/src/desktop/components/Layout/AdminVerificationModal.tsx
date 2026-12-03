@@ -126,7 +126,7 @@ export function AdminVerificationModal({
               label: { whiteSpace: 'normal', lineHeight: 1.4 },
             }}
           >
-            {throttled ? `Retry in ${throttleSeconds}s` : 'Continue as Chief'}
+            {throttled ? `Retry in ${throttleSeconds}s` : 'Continue'}
           </Button>
         </Group>
       </Stack>
