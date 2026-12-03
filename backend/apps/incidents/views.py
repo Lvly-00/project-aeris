@@ -1,5 +1,6 @@
 import json
 import logging
+import threading
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, F, Min, Q
@@ -212,6 +213,8 @@ def broadcast_notification(notification):
         )
 
         # Background (Web Push) — fires even when the tab is closed.
+        # Run in a daemon thread so the HTTP response is not held up by
+        # the push HTTP round-trip (each call can take several seconds).
         if recipient is not None:
             incident_id = getattr(notification, "incident_id", None)
             # Build a deep-link URL appropriate for the recipient's role.
@@ -222,21 +225,25 @@ def broadcast_notification(notification):
                 url = f"/pwa/admin/incidents/{incident_id}" if incident_id else "/pwa"
             else:
                 url = f"/pwa/tanod/messages?incident={incident_id}" if incident_id else "/pwa/tanod/messages"
-            try:
-                from apps.notifications.views import push_to_user
-                push_to_user(
-                    recipient,
-                    {
-                        "title": notification.title,
-                        "message": notification.message or "",
-                        "priority": notification.priority,
-                        "incident_id": incident_id,
-                        "notification_id": notification.pk,
-                        "url": url,
-                    },
-                )
-            except Exception as push_err:
-                logger.warning("[PUSH] push_to_user error: %s", push_err)
+
+            push_payload = {
+                "title": notification.title,
+                "message": notification.message or "",
+                "priority": notification.priority,
+                "incident_id": incident_id,
+                "notification_id": notification.pk,
+                "url": url,
+            }
+
+            def _send_push(r=recipient, p=push_payload):
+                try:
+                    from apps.notifications.views import push_to_user
+                    push_to_user(r, p)
+                except Exception as push_err:
+                    logger.warning("[PUSH] push_to_user error: %s", push_err)
+
+            t = threading.Thread(target=_send_push, daemon=True)
+            t.start()
     except Exception as e:
         logger.error(f"WebSocket Notification Broadcast Failed: {e}")
 
