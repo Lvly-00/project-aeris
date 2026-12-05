@@ -731,8 +731,30 @@ class IncidentViewSet(viewsets.ModelViewSet):
 
         # Automatically send a dispatch message + role-specific notifications
         # to the tanods when the incident is dispatched by the admin.
+        # Enqueue via Celery so the status API returns immediately; the worker
+        # handles fan-out with retries. Fall back to synchronous execution when
+        # Celery/Redis is not configured (e.g. local desktop mode).
         if new_status == "Dispatched":
-            create_dispatch_message_and_notifications(incident, user)
+            enqueued = False
+            redis_url = ""
+            try:
+                from decouple import config as decouple_config
+                redis_url = decouple_config("REDIS_URL", default="")
+            except Exception:
+                redis_url = ""
+
+            if redis_url:
+                try:
+                    from apps.incidents.tasks import send_dispatch_fanout
+                    send_dispatch_fanout.delay(incident.pk, user.pk)
+                    enqueued = True
+                except Exception:
+                    logger.exception(
+                        "Failed to enqueue dispatch fan-out; running synchronously (incident=%s)",
+                        incident.pk,
+                    )
+            if not enqueued:
+                create_dispatch_message_and_notifications(incident, user)
 
         # Timeline entry for the transition itself
         IncidentTimeline.objects.create(
