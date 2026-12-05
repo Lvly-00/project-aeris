@@ -50,6 +50,11 @@ class DispatchMessageViewSet(mixins.DestroyModelMixin, viewsets.ReadOnlyModelVie
         qs = DispatchMessage.objects.select_related(
             "incident",
             "incident__camera",
+            "incident__incident_type",
+            "incident__status",
+            "incident__recorded_by",
+            "incident__verified_by",
+            "incident__dismissed_by",
             "dispatched_by",
             "recipient",
         ).order_by("-created_at")
