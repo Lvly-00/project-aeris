@@ -4,6 +4,7 @@ import { Box, Card, Divider, Group, Text, rem } from '@mantine/core';
 import { formatDay, formatTime } from '../../../shared/utils/helpers';
 
 interface IncidentDetailSheetProps {
+  incidentId: number;
   cameraName: string;
   locationName: string | null;
   detectedAt: string;
@@ -47,6 +48,7 @@ const Row = ({
  * when it was taken, and how sure the model was.
  */
 export const IncidentDetailSheet = ({
+  incidentId,
   cameraName,
   locationName,
   detectedAt,
@@ -54,6 +56,12 @@ export const IncidentDetailSheet = ({
   confidenceColor,
 }: IncidentDetailSheetProps) => (
   <Card withBorder radius="lg" p={0} mb="md">
+    <Row
+      label="INC ID"
+      value={incidentId ? `INC-${new Date(detectedAt).getFullYear()}-${String(incidentId).padStart(6, '0')}` : '—'}
+    />
+    <Divider />
+
     <Row label="Camera" value={cameraName} />
     <Divider />
 

@@ -118,7 +118,9 @@ export const IncidentCard = ({ incident, onClick }: IncidentCardProps) => {
                         INC-2026-{String(incident.id).padStart(6, '0')}
                     </Text> */}
                     <Text size="sm" c="dimmed">
-                        {formatRelativeTime(incident.detected_at)}
+                        {formatRelativeTime(
+                            incident.resolved_at || incident.dismissed_at || incident.detected_at
+                        )}
                     </Text>
 
                     {/* History keeps the reason a dismissed incident closed. */}

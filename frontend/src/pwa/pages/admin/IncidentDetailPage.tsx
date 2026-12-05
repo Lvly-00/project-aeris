@@ -32,7 +32,6 @@ import { IncidentEvidence } from '../../components/incidents/IncidentEvidence';
 import { IncidentProgress } from '../../components/incidents/IncidentProgress';
 import {
   INCIDENT_TYPE_INFO,
-  SEVERITY_COLOR,
   STATUS_ACTIONS,
   buildTimelineSteps,
   statusStepIndex,
@@ -211,7 +210,6 @@ export default function IncidentDetailPage() {
   const typeInfo = INCIDENT_TYPE_INFO[incident.incident_type] ?? INCIDENT_TYPE_INFO.Fire;
   const status = incident.status;
   const statusColor = STATUS_COLOR[status] || 'gray';
-  const severityColor = SEVERITY_COLOR[incident.severity] || 'gray';
   const cameraName = incident.camera_name
     || (incident.camera ? `Camera #${incident.camera}` : 'Unknown camera');
 
@@ -243,7 +241,7 @@ export default function IncidentDetailPage() {
 
           <Box style={{ minWidth: 0 }}>
             <Text fw={800} fz={rem(20)} lh={1.2} truncate>
-              INC-{new Date().getFullYear()}-{String(incident.id).padStart(6, '0')}
+              {typeInfo.label} Detected
             </Text>
             <Text fz={rem(13)} c="dimmed" lh={1.4} mt={rem(2)} truncate>
               Detected {formatRelativeTime(incident.detected_at)}
@@ -267,11 +265,10 @@ export default function IncidentDetailPage() {
         src={resolveMediaUrl(incident.evidence_image) ?? null}
         incidentId={incident.id}
         typeLabel={typeInfo.label}
-        severity={incident.severity}
-        severityColor={severityColor}
       />
 
       <IncidentDetailSheet
+        incidentId={incident.id}
         cameraName={cameraName}
         locationName={camera?.location_name || null}
         detectedAt={incident.detected_at}
