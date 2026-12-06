@@ -5,7 +5,6 @@ import {
   Card,
   Group,
   Select,
-  Stack,
   Text,
   ThemeIcon,
   rem,
@@ -21,8 +20,8 @@ interface IncidentContactProps {
 }
 
 /**
- * Who to call for this kind of incident. The operator picks a contact from the
- * dropdown, then Call dials that number; the agency name is spelled out when
+ * Who to call for this kind of incident. The dropdown on the left picks a
+ * contact and Call on the right dials it; the agency name is spelled out when
  * no contact is configured, so a missing contact reads as a gap rather than a
  * broken button.
  */
@@ -31,9 +30,9 @@ export const IncidentContact = ({ contacts, responder }: IncidentContactProps) =
     () =>
       contacts.map((contact) => ({
         value: String(contact.id),
-        label: contact.category
-          ? `${contact.name} (${contact.category})`
-          : contact.name,
+        label: `${contact.name}${
+          contact.category ? ` (${contact.category})` : ''
+        } — ${contact.phone_number}`,
       })),
     [contacts],
   );
@@ -64,28 +63,8 @@ export const IncidentContact = ({ contacts, responder }: IncidentContactProps) =
 
   return (
     <Card withBorder radius="lg" p="md" mb="md">
-      <Group
-        gap={rem(10)}
-        wrap="nowrap"
-        mb={contacts.length ? 'sm' : 0}
-        style={{ minWidth: 0 }}
-      >
-        <ThemeIcon size={38} radius="xl" variant="light" color="red" style={{ flexShrink: 0 }}>
-          <Phone width={18} height={18} />
-        </ThemeIcon>
-
-        <Box style={{ minWidth: 0 }}>
-          <Text fz={rem(12)} c="dimmed" lh={1.3}>
-            Emergency contact
-          </Text>
-          <Text fz={rem(15)} fw={600} lh={1.35} truncate>
-            {contacts.length ? 'Choose who to call' : `No ${responder} contact`}
-          </Text>
-        </Box>
-      </Group>
-
-      {contacts.length > 0 && (
-        <Stack gap="sm">
+      <Group justify="space-between" align="center" gap="sm" wrap="nowrap">
+        {contacts.length > 0 ? (
           <Select
             data={options}
             value={selectedId}
@@ -94,28 +73,46 @@ export const IncidentContact = ({ contacts, responder }: IncidentContactProps) =
             aria-label="Choose who to contact"
             allowDeselect={false}
             searchable
-          />
-
-          {selected && (
-            <Text fz={rem(13)} c="dimmed" lh={1.35}>
-              {selected.phone_number}
-            </Text>
-          )}
-
-          <Button
-            component="a"
-            href={selected ? `tel:${selected.phone_number}` : undefined}
-            color="red"
-            radius="md"
-            size="md"
-            disabled={!selected}
             leftSection={<Phone width={16} height={16} />}
-            fullWidth
-          >
-            Call
-          </Button>
-        </Stack>
-      )}
+            size="md"
+            style={{ flex: 1, minWidth: 0 }}
+          />
+        ) : (
+          <Group gap={rem(10)} wrap="nowrap" style={{ flex: 1, minWidth: 0 }}>
+            <ThemeIcon
+              size={38}
+              radius="xl"
+              variant="light"
+              color="red"
+              style={{ flexShrink: 0 }}
+            >
+              <Phone width={18} height={18} />
+            </ThemeIcon>
+
+            <Box style={{ minWidth: 0 }}>
+              <Text fz={rem(12)} c="dimmed" lh={1.3}>
+                Emergency contact
+              </Text>
+              <Text fz={rem(15)} fw={600} lh={1.35} truncate>
+                No {responder} contact
+              </Text>
+            </Box>
+          </Group>
+        )}
+
+        <Button
+          component="a"
+          href={selected ? `tel:${selected.phone_number}` : undefined}
+          color="red"
+          radius="md"
+          size="md"
+          disabled={!selected}
+          leftSection={<Phone width={16} height={16} />}
+          style={{ flexShrink: 0 }}
+        >
+          Call
+        </Button>
+      </Group>
     </Card>
   );
 };
