@@ -385,7 +385,7 @@ jobs:
             '${{ github.ref_name }}' -replace '^desktop-v', ''
           }
 
-          if ($version -notmatch '^\d+\.\d+\.\d+$') {
+          if ($version -notmatch '^\d+\.\d+\.\d+(\.\d+)?$') {
             throw "Release version must look like 1.2.3 (got '$version'). Tag as desktop-v1.2.3."
           }
 
