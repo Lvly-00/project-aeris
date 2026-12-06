@@ -15,8 +15,8 @@ interface IncidentCardProps {
 }
 
 const TYPE_LABEL: Record<string, string> = {
-    Fire: 'Fire Incident',
-    Smoke: 'Smoke Detected',
+    Fire: 'Fire',
+    Smoke: 'Smoke',
     Vehicle_Accident: 'Vehicular Accident',
 };
 

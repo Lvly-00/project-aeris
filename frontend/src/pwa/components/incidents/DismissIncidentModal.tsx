@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Radio, Stack, Textarea, rem } from '@mantine/core';
+import { XCircle } from '@boxicons/react';
 
 import { ConfirmModal } from '../../../shared/components/modals/ConfirmModal';
 import type { DismissReason } from '../../../shared/types';
@@ -14,8 +15,7 @@ interface DismissIncidentModalProps {
 
 /**
  * Dismissing closes an incident without action, so the operator has to say
- * why. The reason feeds later analysis of wrong detections; "Other" needs a
- * description because the stored value alone says nothing.
+ * why. The reason feeds later analysis of wrong detections.
  */
 export function DismissIncidentModal({
   opened,
@@ -34,8 +34,7 @@ export function DismissIncidentModal({
     }
   }, [opened]);
 
-  const needsDescription = reason === 'other' && !notes.trim();
-  const canSubmit = Boolean(reason) && !needsDescription;
+  const canSubmit = Boolean(reason);
 
   return (
     <ConfirmModal
@@ -48,8 +47,10 @@ export function DismissIncidentModal({
       loading={loading}
       confirmDisabled={!canSubmit}
       closeOnClickOutside={!loading}
+      tone="danger"
+      icon={<XCircle width={22} height={22} />}
       title="Dismiss this incident?"
-      description="Choose a reason so wrong detections can be reviewed later."
+      description="Choose a reason for the record."
       confirmLabel="Dismiss incident"
       cancelLabel="Cancel"
     >
@@ -58,6 +59,9 @@ export function DismissIncidentModal({
         onChange={(value) => setReason(value as DismissReason)}
         label="Reason"
         withAsterisk
+        styles={{
+          label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600 },
+        }}
       >
         <Stack gap={rem(6)} mt={rem(8)}>
           {DISMISS_REASONS.map((option) => (
@@ -72,14 +76,11 @@ export function DismissIncidentModal({
 
       <Textarea
         mt="md"
-        label={reason === 'other' ? 'Description' : 'Details (optional)'}
-        placeholder={
-          reason === 'other'
-            ? 'Describe why this incident is being dismissed'
-            : 'Anything else worth recording'
-        }
-        required={reason === 'other'}
-        error={needsDescription ? 'Describe the reason.' : undefined}
+        label="Details (optional)"
+        placeholder="Anything else worth recording"
+        styles={{
+          label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600 },
+        }}
         value={notes}
         onChange={(event) => setNotes(event.currentTarget.value)}
         autosize

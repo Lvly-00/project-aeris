@@ -8,7 +8,7 @@ import type { IncidentType } from '../../../../shared/types';
 export const MESSAGE_TYPE_LABEL: Record<IncidentType, string> = {
   Fire: 'Fire',
   Smoke: 'Smoke',
-  Vehicle_Accident: 'Vehicular accident',
+  Vehicle_Accident: 'Vehicular Accident',
 };
 
 /** Icon that stands for the incident behind a dispatch message. */

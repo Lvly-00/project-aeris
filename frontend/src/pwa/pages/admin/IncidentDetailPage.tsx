@@ -255,7 +255,7 @@ export default function IncidentDetailPage() {
 
           <Box style={{ minWidth: 0 }}>
             <Text fw={800} fz={rem(20)} lh={1.2} truncate>
-              {typeInfo.label} Detected
+              {typeInfo.label}
             </Text>
             <Text fz={rem(13)} c="dimmed" lh={1.4} mt={rem(2)} truncate>
               Detected {formatRelativeTime(incident.detected_at)}

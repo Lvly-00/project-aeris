@@ -47,7 +47,7 @@ export interface IncidentTypeInfo {
 
 export const INCIDENT_TYPE_INFO: Record<string, IncidentTypeInfo> = {
   Fire: { label: 'Fire', Icon: Flame, responder: 'BFP' },
-  Vehicle_Accident: { label: 'Vehicular accident', Icon: Car, responder: 'NDRRMC' },
+  Vehicle_Accident: { label: 'Vehicular Accident', Icon: Car, responder: 'NDRRMC' },
   Smoke: { label: 'Smoke', Icon: Cloud, responder: 'PNP' },
 };
 
