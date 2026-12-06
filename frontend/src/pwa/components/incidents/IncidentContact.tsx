@@ -17,6 +17,8 @@ interface IncidentContactProps {
   contacts: EmergencyContact[];
   /** Agency that answers for this incident type, named when none is set. */
   responder: string;
+  /** True until the incident is verified; the Call button stays disabled. */
+  disabled?: boolean;
 }
 
 /**
@@ -25,7 +27,7 @@ interface IncidentContactProps {
  * no contact is configured, so a missing contact reads as a gap rather than a
  * broken button.
  */
-export const IncidentContact = ({ contacts, responder }: IncidentContactProps) => {
+export const IncidentContact = ({ contacts, responder, disabled = false }: IncidentContactProps) => {
   const options = useMemo(
     () =>
       contacts.map((contact) => ({
@@ -106,7 +108,7 @@ export const IncidentContact = ({ contacts, responder }: IncidentContactProps) =
           color="red"
           radius="md"
           size="md"
-          disabled={!selected}
+          disabled={disabled || !selected}
           leftSection={<Phone width={16} height={16} />}
           style={{ flexShrink: 0 }}
         >

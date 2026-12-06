@@ -51,6 +51,8 @@ export function AdminLayout() {
     /*
      * Keep the header unread badge live: bump the count as
      * notification_new events arrive over the single shared WebSocket.
+     * Also poll every 30s as a fallback for when WebSocket delivery
+     * fails (e.g. in-memory channel layer with multiple workers).
      */
     useEffect(() => {
         return onWebSocketMessage((data) => {
@@ -58,6 +60,19 @@ export function AdminLayout() {
                 setUnreadCount((prev) => prev + 1);
             }
         });
+    }, []);
+
+    useEffect(() => {
+        const poll = async () => {
+            try {
+                const res = await notificationsAPI.unreadCount();
+                setUnreadCount(res.data?.unread_count ?? 0);
+            } catch {
+                /* best-effort */
+            }
+        };
+        const id = setInterval(poll, 30_000);
+        return () => clearInterval(id);
     }, []);
 
     return (

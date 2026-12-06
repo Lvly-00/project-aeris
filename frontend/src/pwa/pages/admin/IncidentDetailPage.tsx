@@ -226,6 +226,9 @@ export default function IncidentDetailPage() {
 
   const isResolved = status === 'Resolved';
   const isDismissed = status === 'Dismissed';
+  // Calling is only allowed once the incident has been verified.
+  const isVerified =
+    status === 'Verified' || status === 'Dispatched' || status === 'Resolved';
 
   const confidencePct = Math.round(incident.confidence_score * 100);
   const meterColor = incidentTypeColor(incident.incident_type);
@@ -303,7 +306,11 @@ export default function IncidentDetailPage() {
         isDismissed={isDismissed}
       />
 
-      <IncidentContact contacts={emergencyContacts} responder={typeInfo.responder} />
+      <IncidentContact
+        contacts={emergencyContacts}
+        responder={typeInfo.responder}
+        disabled={!isVerified}
+      />
 
       <IncidentActions
         actions={actions}

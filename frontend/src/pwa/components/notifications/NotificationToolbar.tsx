@@ -1,6 +1,4 @@
-import { Box, Button, Group, Loader, rem, Text } from '@mantine/core';
-import { Check } from '@boxicons/react';
-
+import { Box, Group, Loader, rem, Text } from '@mantine/core';
 import { ORANGE } from './notificationMeta';
 
 /**
@@ -31,7 +29,7 @@ export function NotificationToolbar({
           }}
         />
         <Text
-          fz={rem(13)}
+          fz={rem(14)}
           fw={600}
           c={unreadCount > 0 ? undefined : 'dimmed'}
           aria-live="polite"
@@ -40,24 +38,30 @@ export function NotificationToolbar({
           {unreadCount > 0 ? `${unreadCount} unread` : 'All caught up'}
         </Text>
         {unreadCount > 0 && total > 0 && (
-          <Text fz={rem(13)} c="dimmed" style={{ whiteSpace: 'nowrap' }}>
+          <Text fz={rem(14)} c="dimmed" style={{ whiteSpace: 'nowrap' }}>
             of {total}
           </Text>
         )}
       </Group>
 
-      <Button
-        variant="subtle"
-        color="gray"
-        size="compact-sm"
-        px={rem(6)}
-        fz={rem(13)}
-        leftSection={markingAll ? <Loader size={12} /> : <Check width={14} height={14} />}
-        onClick={onMarkAllRead}
-        disabled={unreadCount === 0 || markingAll}
-      >
-        Mark all read
-      </Button>
+      {markingAll ? (
+        <Loader size={14} color="orange" />
+      ) : (
+        <Text
+          fz={rem(14)}
+          fw={600}
+          c={unreadCount === 0 ? 'dimmed' : 'orange'}
+          style={{
+            cursor: unreadCount === 0 ? 'default' : 'pointer',
+            whiteSpace: 'nowrap',
+            userSelect: 'none',
+          }}
+          onClick={unreadCount === 0 || markingAll ? undefined : onMarkAllRead}
+          aria-disabled={unreadCount === 0}
+        >
+          Mark all read
+        </Text>
+      )}
     </Group>
   );
 }

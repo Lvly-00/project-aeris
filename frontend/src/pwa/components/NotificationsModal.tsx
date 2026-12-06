@@ -39,12 +39,6 @@ export function NotificationsModal({
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
 
-  // Track whether we have already loaded the initial list so we don't
-  // re-fetch on subsequent opens. `loaded` is both a ref (for synchronous
-  // reads inside callbacks) and a piece of state (to trigger the WS
-  // subscription effect once the first fetch completes).
-  const [loaded, setLoaded] = useState(false);
-
   const refreshCount = useCallback(async () => {
     try {
       const res = await notificationsAPI.unreadCount();
@@ -54,10 +48,9 @@ export function NotificationsModal({
     }
   }, [onUnreadChange]);
 
-  // Load once — the first time the modal is opened.
+  // Reload every time the modal opens so the list is always fresh.
   useEffect(() => {
-    if (!opened || loaded) return;
-
+    if (!opened) return;
     let cancelled = false;
 
     const load = async () => {
@@ -67,9 +60,8 @@ export function NotificationsModal({
         const data = res.data.results || res.data || [];
         if (!cancelled) {
           setItems(data);
-          setLoading(false);  // clear loading before setLoaded to avoid cancellation race
-          setLoaded(true);
-          refreshCount();     // fire-and-forget — badge update, not critical path
+          setLoading(false);
+          refreshCount();
         }
       } catch (error) {
         console.error('[NOTIFICATIONS] Failed to load:', error);
@@ -89,18 +81,13 @@ export function NotificationsModal({
     return () => {
       cancelled = true;
     };
-  }, [opened, loaded, refreshCount]);
+  }, [opened, refreshCount]);
 
   /*
    * Real-time updates: listen for notification_new over the shared WebSocket.
-   * This subscription starts once the initial fetch completes (`loaded` state
-   * flips to true) and stays active regardless of whether the modal is open,
-   * so new items are queued into local state even while the modal is closed
-   * and appear instantly the next time the user opens it.
+   * Always active so new items are queued even while the modal is closed.
    */
   useEffect(() => {
-    if (!loaded) return;
-
     return onWebSocketMessage((data) => {
       if (data.action !== 'notification_new' || !data.payload?.id) return;
 
@@ -109,8 +96,9 @@ export function NotificationsModal({
         if (exists) return prev;
         return [data.payload, ...prev];
       });
+      refreshCount();
     });
-  }, [loaded]);
+  }, [refreshCount]);
 
   const unreadCount = items.filter((n) => !n.is_read).length;
 
