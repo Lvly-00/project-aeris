@@ -21,12 +21,17 @@ function getApiBaseUrl(): string {
     return runtimeConfig.replace(/\/+$/, '') + '/api';
   }
 
-  // Vercel PWA or local dev: use relative /api (proxied by Vercel rewrites / Vite proxy)
-  // Only use absolute URL from VITE_API_BASE_URL if explicitly set AND it's a backend URL (not the frontend's own URL)
+  // Vercel deployment: always use relative /api (Vercel rewrites proxy to backend)
+  // Detect Vercel by checking if we're on a vercel.app domain
+  if (window.location.hostname.endsWith('.vercel.app')) {
+    return '/api';
+  }
+
+  // Local dev / other: use VITE_API_BASE_URL if set and not same-origin
   const viteConfig = import.meta.env.VITE_API_BASE_URL;
   if (viteConfig) {
     const base = viteConfig.replace(/\/+$/, '');
-    // If VITE_API_BASE_URL points to this same Vercel frontend origin, use relative /api
+    // If VITE_API_BASE_URL points to this same origin, use relative /api
     try {
       const configOrigin = new URL(base).origin;
       if (configOrigin === window.location.origin) {
@@ -42,7 +47,7 @@ function getApiBaseUrl(): string {
     return base + '/api';
   }
 
-  // Default: relative /api (works with Vite proxy, Vercel rewrites, nginx)
+  // Default: relative /api (works with Vite proxy, nginx)
   return '/api';
 }
 
