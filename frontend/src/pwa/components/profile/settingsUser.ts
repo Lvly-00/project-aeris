@@ -1,4 +1,4 @@
-import type { AIConfiguration } from '../../shared/types';
+import type { AIConfiguration } from '../../../shared/types';
 
 /** Extract the global confidence threshold from AI configuration. */
 export function getGlobalConfidenceThreshold(config: AIConfiguration | null): number {
