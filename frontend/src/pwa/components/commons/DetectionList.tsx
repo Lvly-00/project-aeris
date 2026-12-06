@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { Card, Text, Group, Stack, Image, ActionIcon, ThemeIcon, Badge, ScrollArea, Skeleton, Tooltip, useMantineTheme } from '@mantine/core';
-import { Car, Check, Cloud, Flame, X, RotateCcw } from '@boxicons/react';
+import { useMemo, useState } from 'react';
+import { Card, Text, Group, Stack, Image, ActionIcon, Badge, ScrollArea, Skeleton, Tooltip, useMantineTheme } from '@mantine/core';
+import { Check, X, RotateCcw } from '@boxicons/react';
 
 import type { Detection, DetectionVerdict } from '../../../shared/types';
 import { formatRelativeTime } from '../../../shared/utils/helpers';
 import { resolveMediaUrl } from '../../../shared/utils/mediaUrl';
+import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface DetectionListProps {
   detections: Detection[];
@@ -15,17 +16,54 @@ interface DetectionListProps {
   totalHits?: number;
 }
 
-const TYPE_ICON: Record<string, any> = {
-  Fire: Flame,
-  Smoke: Cloud,
-  Vehicle_Accident: Car,
-};
-
 const TYPE_COLOR: Record<string, string> = {
   Fire: 'red',
   Smoke: 'orange',
   Vehicle_Accident: 'yellow',
 };
+
+/**
+ * One detection's captured frame. Keeps its own failure flag so a broken
+ * snapshot only replaces that row's thumbnail, not every row's.
+ */
+function DetectionThumbnail({
+  src,
+  alt,
+  color,
+}: {
+  src?: string | null;
+  alt: string;
+  color: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const resolved = resolveMediaUrl(src);
+
+  if (resolved && !failed) {
+    return (
+      <Image
+        src={resolved}
+        alt={alt}
+        w={64}
+        h={52}
+        fit="cover"
+        radius="sm"
+        onError={() => setFailed(true)}
+      />
+    );
+  }
+
+  return (
+    <ImagePlaceholder
+      width={64}
+      height={52}
+      radius="sm"
+      iconSize={24}
+      background={`var(--mantine-color-${color}-light)`}
+      color={`var(--mantine-color-${color}-6)`}
+      label="Snapshot unavailable"
+    />
+  );
+}
 
 /**
  * The list of individual AI detections recorded for this camera's incident.
@@ -113,7 +151,6 @@ export const DetectionList = ({ detections, isLoading, onVerdict, isPendingId, t
       <ScrollArea.Autosize mah={340} offsetScrollbars type="auto">
         <Stack gap="xs" pr={4}>
           {uniqueDetections.map((detection) => {
-            const Icon = TYPE_ICON[detection.incident_type] || Car;
             const color = TYPE_COLOR[detection.incident_type] || 'gray';
             const busy = isPendingId === detection.id;
 
@@ -135,20 +172,11 @@ export const DetectionList = ({ detections, isLoading, onVerdict, isPendingId, t
               >
                 <Group wrap="nowrap" gap="sm">
                   {/* Snapshot thumbnail */}
-                  {detection.snapshot_image ? (
-                    <Image
-                      src={resolveMediaUrl(detection.snapshot_image)}
-                      w={64}
-                      h={52}
-                      fit="cover"
-                      radius="sm"
-                      fallbackSrc="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'/%3E"
-                    />
-                  ) : (
-                    <ThemeIcon size={52} radius="sm" variant="light" color={color}>
-                      <Icon size={26} />
-                    </ThemeIcon>
-                  )}
+                  <DetectionThumbnail
+                    src={detection.snapshot_image}
+                    alt={`Snapshot captured for detection ${detection.id}`}
+                    color={color}
+                  />
 
                   {/* Detection info */}
                   <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>

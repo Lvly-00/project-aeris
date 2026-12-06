@@ -1,19 +1,18 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ActionIcon,
   Badge,
   Box,
-  Center,
   Group,
   Image,
-  Stack,
   Text,
   rem,
   useComputedColorScheme,
 } from '@mantine/core';
-import { Maximize, Video } from '@boxicons/react';
+import { Maximize } from '@boxicons/react';
 
 import type { Severity } from '../../../shared/types';
+import { ImagePlaceholder } from '../commons/ImagePlaceholder';
 import { EvidenceLightbox } from './EvidenceLightbox';
 
 interface IncidentEvidenceProps {
@@ -40,6 +39,14 @@ export const IncidentEvidence = ({
 }: IncidentEvidenceProps) => {
   const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
   const [open, setOpen] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+
+  // A new incident (or a refreshed frame) gets a fresh chance to load.
+  useEffect(() => {
+    setImageFailed(false);
+  }, [src]);
+
+  const showsImage = Boolean(src) && !imageFailed;
 
   return (
     <>
@@ -53,14 +60,15 @@ export const IncidentEvidence = ({
           background: isDark ? 'var(--mantine-color-dark-6)' : 'var(--mantine-color-gray-2)',
         }}
       >
-        {src ? (
+        {showsImage ? (
           <>
             <Image
-              src={src}
+              src={src ?? undefined}
               alt={`Snapshot captured for incident ${incidentId}`}
               w="100%"
               h="100%"
               fit="cover"
+              onError={() => setImageFailed(true)}
             />
 
             <Box
@@ -108,18 +116,17 @@ export const IncidentEvidence = ({
             </ActionIcon>
           </>
         ) : (
-          <Center h="100%">
-            <Stack align="center" gap={rem(6)} px="md">
-              <Video width={28} height={28} color="var(--mantine-color-dimmed)" />
-              <Text fz={rem(14)} c="dimmed" ta="center">
-                No snapshot was captured for this incident
-              </Text>
-            </Stack>
-          </Center>
+          <ImagePlaceholder
+            width="100%"
+            height="100%"
+            radius={0}
+            iconSize={32}
+            label="No snapshot was captured for this incident"
+          />
         )}
       </Box>
 
-      {src && (
+      {src && !imageFailed && (
         <EvidenceLightbox
           opened={open}
           onClose={() => setOpen(false)}

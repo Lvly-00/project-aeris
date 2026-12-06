@@ -4,6 +4,7 @@ import { Box, Group, rem, Stack, Text, UnstyledButton } from '@mantine/core';
 import type { AppNotification } from '../../../shared/types/index';
 import { formatDate, formatRelativeTime } from '../../../shared/utils/helpers';
 import { resolveMediaUrl } from '../../../shared/utils/mediaUrl';
+import { ImagePlaceholder } from '../commons/ImagePlaceholder';
 import { ORANGE } from './notificationMeta';
 
 /**
@@ -75,13 +76,12 @@ export function NotificationRow({
               }}
             />
           ) : (
-            <Box
-              w={44}
-              h={44}
-              style={{
-                borderRadius: rem(8),
-                backgroundColor: 'var(--mantine-color-gray-light)',
-              }}
+            <ImagePlaceholder
+              width={44}
+              height={44}
+              radius={8}
+              iconSize={20}
+              label="Snapshot unavailable"
             />
           )}
         </Box>

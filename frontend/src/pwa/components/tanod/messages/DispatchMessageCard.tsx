@@ -5,7 +5,8 @@ import { Box, Group, Paper, Stack, Text, UnstyledButton, rem } from '@mantine/co
 import { formatDate, formatRelativeTime } from '../../../../shared/utils/helpers';
 import { resolveMediaUrl } from '../../../../shared/utils/mediaUrl';
 import type { DispatchMessage } from '../../../../shared/types';
-import { formatIncidentId, messageTypeIcon, messageTypeLabel } from './messageMeta';
+import { ImagePlaceholder } from '../../commons/ImagePlaceholder';
+import { formatIncidentId } from './messageMeta';
 
 interface DispatchMessageCardProps {
   message: DispatchMessage;
@@ -39,8 +40,6 @@ export function DispatchMessageCard({
   const displayedAt = timestamp ?? message.created_at;
 
   const incident = message.incident_data;
-  const TypeIcon = messageTypeIcon(incident.incident_type);
-  const typeLabel = messageTypeLabel(incident.incident_type);
   const evidence = resolveMediaUrl(incident.evidence_image);
 
   const leftBorderColor = selected || unread
@@ -80,21 +79,15 @@ export function DispatchMessageCard({
             }}
           />
         ) : (
-          <Box
-            aria-hidden="true"
-            style={{
-              width: rem(64),
-              height: rem(64),
-              flexShrink: 0,
-              display: 'grid',
-              placeItems: 'center',
-              borderRadius: rem(12),
-              backgroundColor: 'var(--mantine-color-orange-light)',
-              color: 'var(--mantine-color-orange-6)',
-            }}
-          >
-            <TypeIcon width={26} height={26} strokeWidth={2} />
-          </Box>
+          <ImagePlaceholder
+            width={64}
+            height={64}
+            radius={12}
+            iconSize={28}
+            background="var(--mantine-color-orange-light)"
+            color="var(--mantine-color-orange-6)"
+            label="No snapshot available"
+          />
         )}
 
         {/* Center: Title and Message Body */}

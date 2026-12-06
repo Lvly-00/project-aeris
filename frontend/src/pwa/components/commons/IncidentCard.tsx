@@ -7,6 +7,7 @@ import { STATUS_COLORS, STATUS_BADGE_COLORS, STATUS_LABELS, SEVERITY_COLORS } fr
 import { formatRelativeTime } from '../../../shared/utils/helpers';
 import { incidentTypeColor } from '../incidents/incidentMeta';
 import { dismissReasonLabel } from '../incidents/dismissReasons';
+import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface IncidentCardProps {
     incident: Incident;
@@ -72,23 +73,15 @@ export const IncidentCard = ({ incident, onClick }: IncidentCardProps) => {
                         onError={() => setImageFailed(true)}
                     />
                 ) : (
-                    <Box
-                        style={{
-                            borderRadius: theme.radius.md,
-                            backgroundColor: `var(--mantine-color-${color}-light)`,
-                            color: `var(--mantine-color-${color}-6)`,
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: rem(64),
-                            height: rem(88),
-                            flexShrink: 0,
-                        }}
-                    >
-                        <Text c="dimmed" fz={rem(12)} fw={500}>
-                          {incident.incident_type?.replace(/_/g, ' ')}
-                        </Text>
-                    </Box>
+                    <ImagePlaceholder
+                        width={64}
+                        height={88}
+                        radius={theme.radius.md}
+                        iconSize={30}
+                        background={`var(--mantine-color-${color}-light)`}
+                        color={`var(--mantine-color-${color}-6)`}
+                        label="No snapshot available"
+                    />
                 )}
 
                 {/* Content Section */}
