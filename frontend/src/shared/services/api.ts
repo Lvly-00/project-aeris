@@ -5,10 +5,29 @@ import {
   clearTokens,
 } from '../utils/tokenStorage';
 
-const API_BASE_URL =
-  typeof window !== 'undefined' && window.electronAPI?.isDesktop
-    ? `${window.electronAPI.getBackendUrl()}/api`
-    : `/api`;
+function getApiBaseUrl(): string {
+  if (typeof window === 'undefined') {
+    return '/api';
+  }
+
+  if (window.electronAPI?.isDesktop) {
+    return `${window.electronAPI.getBackendUrl()}/api`;
+  }
+
+  const runtimeConfig = (window as any).__API_BASE_URL__;
+  if (runtimeConfig) {
+    return runtimeConfig.replace(/\/+$/, '') + '/api';
+  }
+
+  const viteConfig = import.meta.env.VITE_API_BASE_URL;
+  if (viteConfig) {
+    return viteConfig.replace(/\/+$/, '') + '/api';
+  }
+
+  return '/api';
+}
+
+const API_BASE_URL = getApiBaseUrl();
 
 /** Public pages must never be hijacked by the expired-session redirect. */
 const PUBLIC_AUTH_PATHS = [

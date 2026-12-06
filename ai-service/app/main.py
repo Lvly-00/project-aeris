@@ -146,6 +146,29 @@ def _auto_register_cameras():
 
 
 
+def _write_frontend_config(frontend_dir: Path) -> None:
+    """Write runtime config.js with the backend API base URL.
+
+    The frontend reads window.__API_BASE_URL__ from this file to know where
+    to send API requests when served directly from the AI service (port 8005).
+    """
+    from .config import BACKEND_API_URL
+
+    # BACKEND_API_URL is like "http://localhost:8000/api" or "https://example.com/api"
+    # We need the base URL without /api for the frontend config.
+    backend_base = BACKEND_API_URL.rstrip('/')
+    if backend_base.endswith('/api'):
+        backend_base = backend_base[:-4]
+
+    config_path = frontend_dir / 'config.js'
+    config_content = f"window.__API_BASE_URL__ = '{backend_base}';\n"
+    try:
+        config_path.write_text(config_content, encoding='utf-8')
+        logger.info(f"Wrote frontend config: {config_content.strip()}")
+    except Exception as exc:
+        logger.warning(f"Failed to write frontend config.js: {exc}")
+
+
 def create_app() -> FastAPI:
     """Create and configure the FastAPI application."""
     application = FastAPI(
@@ -260,6 +283,10 @@ def create_app() -> FastAPI:
         # user to open the camera monitoring page.
         import threading
         threading.Thread(target=_auto_register_cameras, daemon=True).start()
+
+        # Write frontend runtime config with the backend URL so the SPA knows
+        # where to send API requests when served directly from this AI service.
+        _write_frontend_config(frontend_dir)
 
         logger.info("AI service ready")
 
