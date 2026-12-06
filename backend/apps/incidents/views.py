@@ -4,6 +4,7 @@ import threading
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Count, F, Min, Q
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
@@ -363,6 +364,25 @@ class IncidentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated]
     search_fields = ["incident_type__name", "description", "status__name"]
     filterset_class = IncidentFilter
+    ordering_fields = [
+        "detected_at",
+        "created_at",
+        "resolved_at",
+        "dismissed_at",
+        "archived_at",
+        "severity",
+        # Synthetic field used by the History page: the moment an incident
+        # actually entered history, whichever way it was closed.
+        "closed_at",
+    ]
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if "closed_at" in self.request.query_params.get("ordering", ""):
+            queryset = queryset.annotate(
+                closed_at=Coalesce("resolved_at", "dismissed_at", "created_at")
+            )
+        return queryset
 
     def get_permissions(self):
         """

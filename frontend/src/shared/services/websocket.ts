@@ -211,8 +211,11 @@ export class WebSocketService {
       // Invalidating triggers an immediate re-fetch in IncidentsPage.tsx
       queryClient.invalidateQueries({ queryKey: ['incidents'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
-      // Keep the History page in sync when incidents get resolved/dismissed
+      // Keep both History pages in sync when incidents get resolved/dismissed.
+      // The tanod list reads status from each message's nested incident, which
+      // only this invalidation refreshes between polls.
       queryClient.invalidateQueries({ queryKey: ['incident-history'] });
+      queryClient.invalidateQueries({ queryKey: ['dispatch-messages'] });
     }
 
     if (action === 'stats_changed') {

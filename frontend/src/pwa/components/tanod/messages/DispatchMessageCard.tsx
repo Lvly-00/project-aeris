@@ -14,6 +14,8 @@ interface DispatchMessageCardProps {
   selected?: boolean;
   /** Render just the card body with no link wrapper (parent provides the link). */
   linkless?: boolean;
+  /** Time shown at the top right; defaults to when the dispatch was sent. */
+  timestamp?: string;
 }
 
 /**
@@ -26,6 +28,7 @@ export function DispatchMessageCard({
   onSelect,
   selected = false,
   linkless = false,
+  timestamp,
 }: DispatchMessageCardProps) {
   const navigate = useNavigate();
   const [hovered, setHovered] = useState(false);
@@ -33,6 +36,7 @@ export function DispatchMessageCard({
 
   const isRead = Boolean(message.is_read);
   const unread = !isRead;
+  const displayedAt = timestamp ?? message.created_at;
 
   const incident = message.incident_data;
   const TypeIcon = messageTypeIcon(incident.incident_type);
@@ -132,10 +136,10 @@ export function DispatchMessageCard({
             fw={600}
             fz={rem(12)}
             c="dimmed"
-            title={formatDate(message.created_at)}
+            title={formatDate(displayedAt)}
             style={{ whiteSpace: 'nowrap' }}
           >
-            {formatRelativeTime(message.created_at)}
+            {formatRelativeTime(displayedAt)}
           </Text>
 
           <Box

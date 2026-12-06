@@ -99,6 +99,9 @@ class IncidentListSerializer(serializers.ModelSerializer):
             # The incidents list renders the captured frame as a thumbnail,
             # so the list payload has to carry the image URL too.
             "evidence_image",
+            # History sorts and timestamps rows by when they closed, so the
+            # list payload must carry those moments, not only detected_at.
+            "resolved_at", "dismissed_at", "created_at",
             # History shows why a dismissed incident was closed.
             "dismiss_reason",
         ]

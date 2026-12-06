@@ -29,6 +29,16 @@ import { DeleteConfirmModal } from '../../components/commons/DeleteConfirmModal'
 
 type TypeFilter = 'all' | IncidentType;
 
+/**
+ * When the message's incident entered History. Sorting and the card timestamp
+ * both use this, so a dispatch that is resolved today moves to the top even if
+ * it was created days ago.
+ */
+function closedAt(message: DispatchMessage): string {
+    const incident = message.incident_data;
+    return incident?.resolved_at || incident?.dismissed_at || message.created_at;
+}
+
 const FILTER_OPTIONS = [
     { value: 'all', label: 'All Types' },
     { value: 'Fire', label: 'Fire' },
@@ -54,7 +64,7 @@ function HistoryMessageCard({ message }: { message: DispatchMessage }) {
             style={{ display: 'block', color: 'inherit', textDecoration: 'none' }}
             aria-label={`Open message: ${message.title}`}
         >
-            <DispatchMessageCard message={message} linkless />
+            <DispatchMessageCard message={message} timestamp={closedAt(message)} linkless />
         </Link>
     );
 }
@@ -69,8 +79,18 @@ export default function MessageHistoryPage() {
     const [deleting, setDeleting] = useState(false);
 
     const { data, isLoading, isError } = useQuery({
-        queryKey: ['dispatch-messages'],
-        queryFn: () => dispatchMessagesAPI.list(),
+        // Separate key from the active inbox: the two views fetch different
+        // slices of the same endpoint and must not share a cache entry.
+        queryKey: ['dispatch-messages', 'history'],
+        /*
+         * Filter to closed incidents and order by when the incident closed,
+         * before pagination, so the newest history entry is always on page 1.
+         */
+        queryFn: () =>
+            dispatchMessagesAPI.list({
+                incident_status__in: 'Resolved,Dismissed',
+                ordering: '-incident_closed_at',
+            }),
         staleTime: 0,
         refetchOnMount: 'always',
         refetchInterval: 15000,
@@ -87,10 +107,16 @@ export default function MessageHistoryPage() {
                 const status = m.incident_data?.status;
                 return status === 'Resolved' || status === 'Dismissed';
             })
-            .sort(
-                (a, b) =>
+            .sort((a, b) => {
+                const byClose =
+                    new Date(closedAt(b)).getTime() - new Date(closedAt(a)).getTime();
+                if (byClose !== 0) return byClose;
+
+                // Same closing second: keep the newer dispatch first.
+                return (
                     new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-            );
+                );
+            });
     }, [data]);
 
     const visible = useMemo<DispatchMessage[]>(() => {
@@ -250,6 +276,7 @@ export default function MessageHistoryPage() {
                                 {selectMode ? (
                                     <DispatchMessageCard
                                         message={message}
+                                        timestamp={closedAt(message)}
                                         onSelect={() => toggleSelect(message.id)}
                                         selected={selectedIds.includes(message.id)}
                                     />

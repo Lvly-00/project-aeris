@@ -34,13 +34,19 @@ export default function HistoryPage() {
         queryFn: async () => {
             const res = await incidentsAPI.list({
                 status__in: 'Resolved,Dismissed',
-                ordering: '-detected_at',
+                /*
+                 * The API orders by the moment the incident was resolved or
+                 * dismissed, before pagination, so the newest history entries
+                 * are on the first page even when they were detected earlier.
+                 */
+                ordering: '-closed_at',
             });
 
             const data: Incident[] = res.data.results || res.data;
 
             /*
-             * Always keep newest closed incidents first.
+             * Keep the ordering authoritative on the client too, so a page
+             * whose closing timestamps tie still renders deterministically.
              */
             const closingTime = (i: Incident) =>
                 i.resolved_at || i.dismissed_at || i.created_at;

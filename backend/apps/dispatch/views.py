@@ -1,6 +1,7 @@
 import logging
 from django.utils import timezone
 from django.db.models import Q
+from django.db.models.functions import Coalesce
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
 from rest_framework import mixins, viewsets
@@ -8,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
+from .filters import DispatchMessageFilter
 from .models import DispatchMessage, IncidentTimeline
 from .serializers import (
     DispatchMessageSerializer,
@@ -43,8 +45,10 @@ class IncidentTimelineViewSet(viewsets.ReadOnlyModelViewSet):
 class DispatchMessageViewSet(mixins.DestroyModelMixin, viewsets.ReadOnlyModelViewSet):
     serializer_class = DispatchMessageSerializer
     permission_classes = [IsAuthenticated]
-    # Lets a client open the dispatch sent for one incident (notification tap).
-    filterset_fields = ["incident"]
+    # Lets a client open the dispatch sent for one incident (notification tap)
+    # or ask for closed incidents only (tanod History).
+    filterset_class = DispatchMessageFilter
+    ordering_fields = ["created_at", "incident_closed_at"]
 
     def get_queryset(self):
         qs = DispatchMessage.objects.select_related(
@@ -57,7 +61,18 @@ class DispatchMessageViewSet(mixins.DestroyModelMixin, viewsets.ReadOnlyModelVie
             "incident__dismissed_by",
             "dispatched_by",
             "recipient",
-        ).order_by("-created_at")
+        )
+        # History is ordered by when the incident closed, not when the
+        # dispatch was sent, so a recently resolved old message sorts first.
+        if "incident_closed_at" in self.request.query_params.get("ordering", ""):
+            qs = qs.annotate(
+                incident_closed_at=Coalesce(
+                    "incident__resolved_at",
+                    "incident__dismissed_at",
+                    "incident__created_at",
+                )
+            )
+        qs = qs.order_by("-created_at")
         user = self.request.user
         if user.is_tanod():
             qs = qs.filter(Q(recipient__isnull=True) | Q(recipient=user))
