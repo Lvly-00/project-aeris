@@ -13,7 +13,7 @@ import {
   useComputedColorScheme,
   useMantineTheme,
 } from '@mantine/core';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { AlertCircle, ChevronLeft } from '@boxicons/react';
@@ -55,6 +55,7 @@ export default function IncidentDetailPage() {
   const isDark = useComputedColorScheme('light', { getInitialValueInEffect: true }) === 'dark';
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
   const queryClient = useQueryClient();
 
   const incidentId = Number(id);
@@ -165,13 +166,22 @@ export default function IncidentDetailPage() {
     },
   });
 
+  /*
+   * Opened from History, Back must return there rather than to the active
+   * incidents list. The list passes this in its navigation state.
+   */
+  const fromHistory =
+    (location.state as { from?: string } | null)?.from === 'history';
+
   const goBack = () => {
     /*
-     * The back affordance has one fixed destination: the active incidents
-     * list. Using browser history here would return to a previous detail page
-     * when the user hopped between alerts, which is not a place they came from.
+     * The back affordance has one fixed destination per entry point. Using
+     * browser history here would return to a previous detail page when the
+     * user hopped between alerts, which is not a place they came from.
      */
-    navigate('/admin/incidents', { replace: true });
+    navigate(fromHistory ? '/admin/history' : '/admin/incidents', {
+      replace: true,
+    });
   };
 
   if (isLoading) return <IncidentDetailSkeleton />;
@@ -199,9 +209,9 @@ export default function IncidentDetailPage() {
             variant="subtle"
             size="md"
             radius="md"
-            onClick={() => navigate('/admin/incidents', { replace: true })}
+            onClick={goBack}
           >
-            Back to incidents
+            {fromHistory ? 'Back to history' : 'Back to incidents'}
           </Button>
         </Stack>
       </Container>

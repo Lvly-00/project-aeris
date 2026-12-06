@@ -263,7 +263,9 @@ export default function HistoryPage() {
                                     onClick={
                                         selectMode
                                             ? undefined
-                                            : (item) => navigate(`/admin/incidents/${item.id}`)
+                                            : (item) => navigate(`/admin/incidents/${item.id}`, {
+                                                state: { from: 'history' },
+                                            })
                                     }
                                 />
                             </Box>
