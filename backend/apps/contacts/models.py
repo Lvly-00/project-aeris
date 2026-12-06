@@ -5,10 +5,22 @@ class EmergencyContact(models.Model):
     """
     `incident_type` is optional; when NULL the contact is a general
     emergency contact.
+    `category` groups contacts by agency (BFP, NDRRMC, PNP, or blank for general).
     """
+
+    class Category(models.TextChoices):
+        BFP = "BFP", "BFP"
+        NDRRMC = "NDRRMC", "NDRRMC"
+        PNP = "PNP", "PNP"
 
     name = models.CharField(max_length=200)
     phone_number = models.CharField(max_length=50)
+    category = models.CharField(
+        max_length=20,
+        choices=Category.choices,
+        blank=True,
+        default="",
+    )
     incident_type = models.ForeignKey(
         "lookups.IncidentType",
         on_delete=models.SET_NULL,

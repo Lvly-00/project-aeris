@@ -18,7 +18,7 @@ class EmergencyContactSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmergencyContact
         fields = [
-            "id", "name", "phone_number", "incident_type",
+            "id", "name", "phone_number", "category", "incident_type",
             "is_active", "created_at",
         ]
         read_only_fields = ["id", "created_at"]

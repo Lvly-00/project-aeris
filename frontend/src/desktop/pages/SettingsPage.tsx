@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   ActionIcon,
   Avatar,
+  Badge,
   Box,
   Button,
   Card,
@@ -18,6 +19,7 @@ import {
   Pagination,
   Paper,
   ScrollArea,
+  Select,
   SimpleGrid,
   Skeleton,
   Slider,
@@ -49,6 +51,7 @@ interface Contact {
   id: number;
   name: string;
   phone_number: string;
+  category?: string;
   incident_type: string | null;
   is_active: boolean;
   created_at: string;
@@ -73,6 +76,7 @@ export default function SettingsPage() {
   // Contact form: name and number only, per the contact record the API accepts.
   const [contactName, setContactName] = useState('');
   const [contactNumber, setContactNumber] = useState('');
+  const [contactCategory, setContactCategory] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
   const [numberError, setNumberError] = useState<string | null>(null);
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
@@ -138,11 +142,12 @@ export default function SettingsPage() {
   };
 
   const createContactMutation = useMutation({
-    mutationFn: (data: { name: string; phone_number: string }) => contactsAPI.create(data),
+    mutationFn: (data: { name: string; phone_number: string; category?: string }) => contactsAPI.create(data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       setContactName('');
       setContactNumber('');
+      setContactCategory(null);
       setNameError(null);
       setNumberError(null);
       setAddContactOpened(false);
@@ -210,7 +215,7 @@ export default function SettingsPage() {
     setNumberError(nextNumberError);
     if (nextNameError || nextNumberError) return;
 
-    createContactMutation.mutate({ name, phone_number: number });
+    createContactMutation.mutate({ name, phone_number: number, ...(contactCategory ? { category: contactCategory } : {}) });
   };
 
   const effectiveConf = confThreshold ?? aiConfig?.confidence_threshold ?? DEFAULT_GLOBAL_THRESHOLD;
@@ -467,6 +472,7 @@ export default function SettingsPage() {
                     color="red"
                     variant="light"
                     radius="md"
+                    h={40}
                     leftSection={<Trash width={18} height={18} />}
                     onClick={() => setBulkDeleteContactsOpened(true)}
                   >
@@ -503,8 +509,9 @@ export default function SettingsPage() {
                         aria-label="Select all contacts"
                       />
                     </Table.Th>
-                    <Table.Th c="dimmed" style={{ width: 320 }}>NAME</Table.Th>
-                    <Table.Th c="dimmed" style={{ width: 240 }}>CONTACT NUMBER</Table.Th>
+                    <Table.Th c="dimmed" style={{ width: 260 }}>NAME</Table.Th>
+                    <Table.Th c="dimmed" style={{ width: 180 }}>CONTACT NUMBER</Table.Th>
+                    <Table.Th c="dimmed" style={{ width: 120 }}>CATEGORY</Table.Th>
                     <Table.Th c="dimmed" ta="right" style={{ width: 110 }}>ACTIONS</Table.Th>
                   </Table.Tr>
                 </Table.Thead>
@@ -520,6 +527,7 @@ export default function SettingsPage() {
                           </Group>
                         </Table.Td>
                         <Table.Td><Skeleton h={12} w={120} radius="xl" /></Table.Td>
+                        <Table.Td><Skeleton h={12} w={70} radius="xl" /></Table.Td>
                         <Table.Td><Group justify="flex-end"><Skeleton h={28} w={28} radius="sm" /></Group></Table.Td>
                       </Table.Tr>
                     ))
@@ -544,8 +552,17 @@ export default function SettingsPage() {
                             </Box>
                           </Group>
                         </Table.Td>
-                        <Table.Td style={{ width: 240, maxWidth: 240 }}>
+                        <Table.Td style={{ width: 180, maxWidth: 180 }}>
                           <Text fz="md" lineClamp={1}>{contact.phone_number}</Text>
+                        </Table.Td>
+                        <Table.Td style={{ width: 120 }}>
+                          {contact.category ? (
+                            <Badge variant="light" color="orange" radius="sm" tt="none">
+                              {contact.category}
+                            </Badge>
+                          ) : (
+                            <Text fz="sm" c="dimmed">—</Text>
+                          )}
                         </Table.Td>
                         <Table.Td style={{ width: 110 }}>
                           <Group justify="flex-end" gap={4}>
@@ -611,6 +628,7 @@ export default function SettingsPage() {
           setAddContactOpened(false);
           setContactName('');
           setContactNumber('');
+          setContactCategory(null);
           setNameError(null);
           setNumberError(null);
         }}
@@ -636,7 +654,7 @@ export default function SettingsPage() {
               </Text>
             </Stack>
           </Group>
-          <ActionIcon variant="transparent" color="gray" onClick={() => { setAddContactOpened(false); setContactName(''); setContactNumber(''); setNameError(null); setNumberError(null); }} aria-label="Close">
+          <ActionIcon variant="transparent" color="gray" onClick={() => { setAddContactOpened(false); setContactName(''); setContactNumber(''); setContactCategory(null); setNameError(null); setNumberError(null); }} aria-label="Close">
             <X width={24} height={24} />
           </ActionIcon>
         </Group>
@@ -684,6 +702,26 @@ export default function SettingsPage() {
             }}
           />
 
+          <Select
+            label="Category"
+            placeholder="Select agency"
+            value={contactCategory}
+            onChange={setContactCategory}
+            data={[
+              { value: 'BFP', label: 'BFP' },
+              { value: 'NDRRMC', label: 'NDRRMC' },
+              { value: 'PNP', label: 'PNP' },
+            ]}
+            clearable
+            size="md"
+            radius="md"
+            leftSection={<Phone width={18} height={18} color="var(--mantine-color-dimmed)" />}
+            styles={{
+              input: { border: '1.5px solid var(--mantine-color-default-border)' },
+              label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '4px' },
+            }}
+          />
+
           <Box
             mx="-xl"
             px="xl"
@@ -698,7 +736,7 @@ export default function SettingsPage() {
                 h={48}
                 radius="md"
                 fw={500}
-                onClick={() => { setAddContactOpened(false); setContactName(''); setContactNumber(''); setNameError(null); setNumberError(null); }}
+                onClick={() => { setAddContactOpened(false); setContactName(''); setContactNumber(''); setContactCategory(null); setNameError(null); setNumberError(null); }}
               >
                 Cancel
               </Button>
