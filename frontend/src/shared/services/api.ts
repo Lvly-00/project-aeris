@@ -5,7 +5,10 @@ import {
   clearTokens,
 } from '../utils/tokenStorage';
 
-const API_BASE_URL = `/api`;
+const API_BASE_URL =
+  typeof window !== 'undefined' && window.electronAPI?.isDesktop
+    ? `${window.electronAPI.getBackendUrl()}/api`
+    : `/api`;
 
 /** Public pages must never be hijacked by the expired-session redirect. */
 const PUBLIC_AUTH_PATHS = [
@@ -188,7 +191,7 @@ export const authAPI = {
   // of the `api` interceptors; the legacy argument is ignored.
   refresh: (_refresh?: string) =>
     axios.post(
-      '/api/auth/token/refresh/',
+`${API_BASE_URL}/auth/token/refresh/`,
       {},
       {
         withCredentials: true,
