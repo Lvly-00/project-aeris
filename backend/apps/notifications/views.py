@@ -130,7 +130,7 @@ class TestPushView(APIView):
                 "title": "AERIS Test Push",
                 "message": "Push notifications are working correctly!",
                 "priority": "High",
-                "url": "/",
+                "url": "/pwa",
             })
             if ok:
                 delivered += 1

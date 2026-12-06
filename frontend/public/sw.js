@@ -15,7 +15,7 @@
 // Bump this whenever the API origin or app shell changes. Old caches are
 // deleted in activate(), so clients stop serving stale bundles/HTML that may
 // still point at a retired backend.
-const CACHE_NAME = 'aeris-static-v7';
+const CACHE_NAME = 'aeris-static-v6';
 
 const APP_SHELL = [
   '/',
@@ -112,8 +112,8 @@ self.addEventListener('push', (event) => {
       incident_id: data.incident_id ?? null,
       notification_id: data.notification_id ?? null,
       // Deep-link URL is computed by the backend based on the recipient's role.
-      // Falls back to the app root if the payload doesn't include one.
-      url: data.url || (data.incident_id ? `/admin/incidents/${data.incident_id}` : '/'),
+      // Falls back to /pwa if the payload doesn't include one.
+      url: data.url || (data.incident_id ? `/pwa/admin/incidents/${data.incident_id}` : '/pwa'),
     },
   };
 
@@ -124,7 +124,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
 
-  const targetUrl = event.notification.data?.url || '/';
+  const targetUrl = event.notification.data?.url || '/pwa';
 
   event.waitUntil(
     self.clients

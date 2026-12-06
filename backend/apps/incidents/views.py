@@ -223,9 +223,9 @@ def broadcast_notification(notification):
             # tanods land on their dispatch messages list for that incident.
             role_name = getattr(getattr(recipient, "role", None), "name", "")
             if role_name in ("CCTV Chief", "CCTV Operator"):
-                url = f"/admin/incidents/{incident_id}" if incident_id else "/"
+                url = f"/pwa/admin/incidents/{incident_id}" if incident_id else "/pwa"
             else:
-                url = f"/tanod/messages?incident={incident_id}" if incident_id else "/tanod/messages"
+                url = f"/pwa/tanod/messages?incident={incident_id}" if incident_id else "/pwa/tanod/messages"
 
             push_payload = {
                 "title": notification.title,
