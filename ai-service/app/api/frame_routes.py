@@ -22,7 +22,9 @@ _manager = CameraManager()
 @router.get("/cameras/{camera_id}/frame")
 async def get_camera_frame(camera_id: int):
     """Return the latest JPEG frame for a camera (no auth — canvas polling)."""
-    _manager.try_auto_register(camera_id)
+    # try_auto_register does a blocking HTTP lookup; run it in a worker thread so
+    # one slow/unreachable camera cannot stall the event loop for every feed.
+    await asyncio.to_thread(_manager.try_auto_register, camera_id)
     jpeg = _manager.get_jpeg(camera_id)
     if jpeg is None:
         for _ in range(10):

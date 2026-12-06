@@ -31,6 +31,11 @@ from ..core.confidence_filter import ConfidenceFilter
 
 logger = logging.getLogger(__name__)
 
+# A camera whose backend lookup keeps failing is not re-fetched on every frame
+# poll (~33ms) — that would turn one bad camera into load on the whole service.
+# After a failed auto-register, wait this long before trying the backend again.
+AUTO_REGISTER_BACKOFF_S = 30.0
+
 
 class CameraStatus(Enum):
     REGISTERED = "registered"
@@ -98,6 +103,8 @@ class CameraManager:
         self._auto_registered: set = set()
         self._auto_register_locks: Dict[int, threading.Lock] = {}
         self._auto_register_lock = threading.Lock()
+        # When each camera's last auto-register attempt failed, for backoff.
+        self._auto_register_failed_at: Dict[int, float] = {}
 
         # Why each camera last failed to produce a frame, kept even for cameras
         # that never registered. The frame route reports this so the operator
@@ -189,6 +196,7 @@ class CameraManager:
             self._stop_camera_locked(camera_id)
             self._cameras.pop(camera_id, None)
         self._cache.remove(camera_id)
+        self._auto_register_failed_at.pop(camera_id, None)
         logger.info("Camera %d: Deregistered", camera_id)
 
     def pause_camera(self, camera_id: int):
@@ -258,6 +266,12 @@ class CameraManager:
                 self._auto_registered.add(camera_id)
             return True
 
+        # Skip the backend round-trip while a recent attempt is still cooling
+        # down, so a broken camera does not hammer Django on every frame poll.
+        failed_at = self._auto_register_failed_at.get(camera_id)
+        if failed_at is not None and (time.time() - failed_at) < AUTO_REGISTER_BACKOFF_S:
+            return False
+
         with self._auto_register_lock:
             if camera_id in self._auto_registered:
                 return True
@@ -282,6 +296,7 @@ class CameraManager:
                         camera_id,
                         f"Camera lookup failed: the Aeris backend returned HTTP {resp.status_code}",
                     )
+                    self._auto_register_failed_at[camera_id] = time.time()
                     return False
                 cam = resp.json()
                 # Django's CameraInfoView returns "stream_url" (internal.py).
@@ -293,6 +308,7 @@ class CameraManager:
                         camera_id, "This camera is marked inactive, so nothing is reading it",
                     )
                     logger.info("Camera %d: inactive, skipping auto-register", camera_id)
+                    self._auto_register_failed_at[camera_id] = time.time()
                     return False
                 if not rtsp_url:
                     self.set_camera_error(
@@ -302,18 +318,23 @@ class CameraManager:
                         "Camera %d: internal API returned no stream_url (keys=%s)",
                         camera_id, sorted(cam.keys()),
                     )
+                    self._auto_register_failed_at[camera_id] = time.time()
                     return False
                 success = self.register_camera(camera_id, rtsp_url, stream_type)
                 if success:
                     with self._auto_register_lock:
                         self._auto_registered.add(camera_id)
+                    self._auto_register_failed_at.pop(camera_id, None)
                     self.set_camera_error(camera_id, None)
                     logger.info("Camera %d: Auto-registered (%s, type=%s)", camera_id, rtsp_url, stream_type)
+                else:
+                    self._auto_register_failed_at[camera_id] = time.time()
                 return success
             except Exception as e:
                 self.set_camera_error(
                     camera_id, f"Could not reach the Aeris backend to look up this camera: {e}",
                 )
+                self._auto_register_failed_at[camera_id] = time.time()
                 logger.warning("Camera %d: Auto-register failed: %s", camera_id, e)
                 return False
 
