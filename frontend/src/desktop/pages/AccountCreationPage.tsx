@@ -55,8 +55,6 @@ export function extractFieldErrors(error: any): Record<string, string> {
     return fieldErrors;
 }
 
-const AUTO_REFRESH_INTERVAL_MS = 30_000; // 30 seconds
-
 export default function UserManagement() {
     const theme = useMantineTheme();
     const queryClient = useQueryClient();
@@ -87,14 +85,13 @@ export default function UserManagement() {
             const usersRes = await authAPI.getUsers();
             return Array.isArray(usersRes.data) ? usersRes.data : usersRes.data.results || [];
         },
-        // Automatic background refresh every 30 seconds.
-        // React Query skips the refetch if another fetch is already in-flight,
-        // preventing duplicate/overlapping requests.
-        refetchInterval: AUTO_REFRESH_INTERVAL_MS,
-        // Keep stale data visible while a background refetch is running.
+        // Fetch once on load and on explicit refresh. No background polling:
+        // the account list only changes when the user creates/edits/deletes,
+        // which already calls refreshUsers(). Avoids repeatedly refetching the
+        // full user table on a timer or tab focus.
+        refetchInterval: 0,
         staleTime: 10_000,
-        // Also refresh when the user returns to the tab.
-        refetchOnWindowFocus: true,
+        refetchOnWindowFocus: false,
     });
 
     useEffect(() => { setActivePage(1); }, [searchQuery, activeTab]);
@@ -134,14 +131,17 @@ export default function UserManagement() {
     };
 
     const filteredUsers = useMemo(() => {
-        return users.filter((user) => {
-            const matchesTab = activeTab === 'all-users' || user.role === activeTab;
-            const searchLower = searchQuery.toLowerCase();
-            return matchesTab && (
-                (user.full_name || '').toLowerCase().includes(searchLower) ||
-                (user.email || '').toLowerCase().includes(searchLower)
-            );
-        });
+        return users
+            .slice()
+            .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+            .filter((user) => {
+                const matchesTab = activeTab === 'all-users' || user.role === activeTab;
+                const searchLower = searchQuery.toLowerCase();
+                return matchesTab && (
+                    (user.full_name || '').toLowerCase().includes(searchLower) ||
+                    (user.email || '').toLowerCase().includes(searchLower)
+                );
+            });
     }, [users, activeTab, searchQuery]);
 
     const totalPages = Math.ceil(filteredUsers.length / itemsPerPage);

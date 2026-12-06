@@ -274,7 +274,7 @@ class UserViewSet(viewsets.ModelViewSet):
     A viewset that provides default `list`, `create`, `retrieve`,
     `update`, `partial_update`, and `destroy` actions.
     """
-    queryset = User.objects.all()
+    queryset = User.objects.select_related("role").all()
     serializer_class = UserSerializer
     authentication_classes = [JWTAuthentication] 
     permission_classes = [permissions.IsAuthenticated]
@@ -337,7 +337,7 @@ class UserViewSet(viewsets.ModelViewSet):
         # Soft-deleted (is_active=False) accounts are hidden from the User
         # Management dashboard so a mass/single delete actually removes the
         # row. The detail endpoint still resolves them if a stale id is used.
-        qs = self.get_queryset().filter(is_active=True)
+        qs = self.get_queryset().filter(is_active=True).order_by("-created_at")
         role = request.query_params.get("role")
         if role:
             qs = qs.filter(role__name=role)

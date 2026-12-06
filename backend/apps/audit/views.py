@@ -33,7 +33,7 @@ class AuditLogViewSet(viewsets.ReadOnlyModelViewSet):
     ]
 
     def get_queryset(self):
-        qs = AuditLog.objects.select_related("user").all()
+        qs = AuditLog.objects.select_related("user", "user__role").all()
         user = self.request.user
         if user.role.name != "CCTV Chief":
             qs = qs.filter(user=user)
