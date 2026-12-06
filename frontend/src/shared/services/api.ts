@@ -10,20 +10,39 @@ function getApiBaseUrl(): string {
     return '/api';
   }
 
+  // Electron desktop app: use backend URL from main process (server-url.json)
   if (window.electronAPI?.isDesktop) {
     return `${window.electronAPI.getBackendUrl()}/api`;
   }
 
+  // AI service serving frontend: runtime config injected at startup
   const runtimeConfig = (window as any).__API_BASE_URL__;
   if (runtimeConfig) {
     return runtimeConfig.replace(/\/+$/, '') + '/api';
   }
 
+  // Vercel PWA or local dev: use relative /api (proxied by Vercel rewrites / Vite proxy)
+  // Only use absolute URL from VITE_API_BASE_URL if explicitly set AND not same-origin
   const viteConfig = import.meta.env.VITE_API_BASE_URL;
   if (viteConfig) {
-    return viteConfig.replace(/\/+$/, '') + '/api';
+    const base = viteConfig.replace(/\/+$/, '');
+    // If already on the same origin (e.g., Vercel), use relative path
+    try {
+      const configOrigin = new URL(base).origin;
+      if (configOrigin === window.location.origin) {
+        return '/api';
+      }
+    } catch {
+      // Invalid URL, fall through
+    }
+    // Avoid double /api if base already ends with /api
+    if (/\/api$/.test(base)) {
+      return base;
+    }
+    return base + '/api';
   }
 
+  // Default: relative /api (works with Vite proxy, Vercel rewrites, nginx)
   return '/api';
 }
 
