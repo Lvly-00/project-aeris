@@ -37,7 +37,13 @@ import {
   statusStepIndex,
   incidentTypeColor,
 } from '../../components/incidents/incidentMeta';
-import type { Camera, DismissReason, Incident, IncidentStatus } from '../../../shared/types';
+import type {
+  Camera,
+  DismissReason,
+  EmergencyContact,
+  Incident,
+  IncidentStatus,
+} from '../../../shared/types';
 
 /**
  * One incident, end to end: the frame that triggered it, the record behind the
@@ -78,7 +84,7 @@ export default function IncidentDetailPage() {
   });
 
   /*
-   * Emergency contact for this incident type — powers the Call button.
+   * Contacts for this incident type — the dropdown picks one, Call dials it.
    * No contact configured means the button renders disabled.
    */
   const { data: emergencyContacts = [] } = useQuery({
@@ -88,15 +94,10 @@ export default function IncidentDetailPage() {
         incident_type: incident?.incident_type,
         is_active: true,
       });
-      return (res.data.results || res.data) as {
-        id: number;
-        name: string;
-        phone_number: string;
-      }[];
+      return (res.data.results || res.data) as EmergencyContact[];
     },
     enabled: !!incident,
   });
-  const callContact = emergencyContacts[0];
 
   const [dismissOpened, setDismissOpened] = useState(false);
 
@@ -292,7 +293,7 @@ export default function IncidentDetailPage() {
         isDismissed={isDismissed}
       />
 
-      <IncidentContact contact={callContact} responder={typeInfo.responder} />
+      <IncidentContact contacts={emergencyContacts} responder={typeInfo.responder} />
 
       <IncidentActions
         actions={actions}

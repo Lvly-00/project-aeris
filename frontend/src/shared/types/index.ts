@@ -200,6 +200,8 @@ export interface EmergencyContact {
   id: number;
   name: string;
   phone_number: string;
+  /** Agency grouping: BFP, NDRRMC, PNP, or blank for a general contact. */
+  category?: string;
   incident_type: IncidentType | null;
   is_active: boolean;
   created_at: string;
