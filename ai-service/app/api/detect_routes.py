@@ -13,6 +13,7 @@ from ..core.camera_manager import CameraManager
 from ..core.model_registry import ModelRegistry
 from ..core.incident_generator import IncidentGenerator
 from ..core.recommendation_engine import RecommendationEngine
+from ..core.roboflow_active_learning import get_roboflow_active_learning
 from ..models.yolo_detector import Detection
 from ..schemas.requests import (
     DetectionResponse,
@@ -194,3 +195,81 @@ def update_config(request: ConfigUpdateRequest, _: str = Depends(require_api_key
         },
     )
     return {"status": "updated"}
+
+
+# ── Roboflow Active Learning ────────────────────────────────────────────────────
+
+
+@router.post("/roboflow/train")
+def trigger_roboflow_training(_: str = Depends(require_api_key)):
+    """Trigger model retraining on Roboflow with uploaded active learning data."""
+    roboflow = get_roboflow_active_learning()
+    if not roboflow.is_configured():
+        raise HTTPException(status_code=400, detail="Roboflow not configured")
+    
+    job_id = roboflow.trigger_training()
+    if job_id:
+        return {"status": "training_started", "job_id": job_id}
+    raise HTTPException(status_code=500, detail="Failed to start training")
+
+
+@router.get("/roboflow/train/{job_id}")
+def get_roboflow_training_status(job_id: str, _: str = Depends(require_api_key)):
+    """Check status of a Roboflow training job."""
+    roboflow = get_roboflow_active_learning()
+    if not roboflow.is_configured():
+        raise HTTPException(status_code=400, detail="Roboflow not configured")
+    
+    status = roboflow.get_training_status(job_id)
+    if status:
+        return status
+    raise HTTPException(status_code=404, detail="Training job not found")
+
+
+@router.post("/roboflow/download-model")
+def download_roboflow_model(version: str = "", _: str = Depends(require_api_key)):
+    """Download trained model weights from Roboflow and reload detector."""
+    roboflow = get_roboflow_active_learning()
+    if not roboflow.is_configured():
+        raise HTTPException(status_code=400, detail="Roboflow not configured")
+    
+    model_path = roboflow.download_model(version=version or None)
+    if model_path:
+        # Reload the model in the registry
+        from ..core.model_registry import ModelRegistry
+        _model_registry.reload_model(model_path)
+        return {"status": "model_updated", "path": model_path}
+    raise HTTPException(status_code=500, detail="Failed to download model")
+
+
+@router.get("/roboflow/status")
+def get_roboflow_status(_: str = Depends(require_api_key)):
+    """Check Roboflow active learning configuration status."""
+    roboflow = get_roboflow_active_learning()
+    return {
+        "configured": roboflow.is_configured(),
+        "workspace": roboflow.workspace,
+        "project": roboflow.project,
+        "version": roboflow.version,
+    }
+
+
+@router.get("/roboflow/queue")
+def get_roboflow_queue(_: str = Depends(require_api_key)):
+    """Get Roboflow upload retry queue status."""
+    roboflow = get_roboflow_active_learning()
+    if not roboflow.is_configured():
+        raise HTTPException(status_code=400, detail="Roboflow not configured")
+    return roboflow.get_queue_status()
+
+
+@router.post("/roboflow/retry")
+def retry_roboflow_queue(_: str = Depends(require_api_key)):
+    """Process Roboflow upload retry queue."""
+    roboflow = get_roboflow_active_learning()
+    if not roboflow.is_configured():
+        raise HTTPException(status_code=400, detail="Roboflow not configured")
+    uploaded = roboflow._process_retry_queue()
+    return {"processed": uploaded, "remaining": len(roboflow._pending_uploads)}
+
+

@@ -91,7 +91,15 @@ export default function ForgotPasswordPage() {
     const isPwa = app === 'pwa';
 
     const cardContent = (
-        <Stack align="center" gap="lg" justify="center">
+        <Stack
+            align="center"
+            gap="lg"
+            style={{
+                width: '100%',
+                height: '100%',
+                minHeight: 0,
+            }}
+        >
             {/* Orange Icon Circle */}
             <Box
                 bg="var(--mantine-color-orange-light)"
@@ -116,7 +124,16 @@ export default function ForgotPasswordPage() {
                 your password.
             </Text>
 
-            <form style={{ width: '100%' }} onSubmit={form.onSubmit(handleSubmit)}>
+            <form
+                style={{
+                    width: '100%',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    flex: 1,
+                    minHeight: 0,
+                }}
+                onSubmit={form.onSubmit(handleSubmit)}
+            >
                 <Stack gap="md" align="center">
                     <TextInput
                         label="Email"
@@ -139,30 +156,32 @@ export default function ForgotPasswordPage() {
                             {error}
                         </Alert>
                     )}
-
-                    <Group grow gap="sm" mt="md" w="100%">
-                        <Button
-                            variant="default"
-                            h={54}
-                            radius="md"
-                            fw={600}
-                            style={{ fontSize: rem(16) }}
-                            onClick={backToLogin}
-                        >
-                            Back to Log in
-                        </Button>
-                        <Button
-                            type="submit"
-                            h={54}
-                            radius="md"
-                            color="orange"
-                            loading={loading}
-                            style={{ fontSize: rem(16), fontWeight: 700 }}
-                        >
-                            Verify
-                        </Button>
-                    </Group>
                 </Stack>
+
+                <Box style={{ flex: 1, width: '100%' }} />
+
+                <Group grow gap="sm" mt="md" w="100%">
+                    <Button
+                        variant="default"
+                        h={54}
+                        radius="md"
+                        fw={600}
+                        style={{ fontSize: rem(16) }}
+                        onClick={backToLogin}
+                    >
+                        Back to Log in
+                    </Button>
+                    <Button
+                        type="submit"
+                        h={54}
+                        radius="md"
+                        color="orange"
+                        loading={loading}
+                        style={{ fontSize: rem(16), fontWeight: 700 }}
+                    >
+                        Send Verification
+                    </Button>
+                </Group>
             </form>
         </Stack>
     );

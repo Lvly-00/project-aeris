@@ -31,6 +31,15 @@ API_TIMEOUT: int = int(config('API_TIMEOUT', default='10'))
 # Shared secret for /internal/ endpoints on the Django backend
 INTERNAL_API_KEY: str = config('INTERNAL_API_KEY', default='')
 
+# Roboflow Active Learning
+ROBOFLOW_API_KEY: str = config('ROBOFLOW_API_KEY', default='')
+ROBOFLOW_WORKSPACE: str = config('ROBOFLOW_WORKSPACE', default='')  # Not used in upload URL
+ROBOFLOW_PROJECT: str = config('ROBOFLOW_PROJECT', default='fire-and-smoke-hjs0i-9phtp')  # Project ID only (e.g., fire-and-smoke-hjs0i-9phtp)
+ROBOFLOW_VERSION: str = config('ROBOFLOW_VERSION', default='1')
+ROBOFLOW_UPLOAD_ENDPOINT: str = config('ROBOFLOW_UPLOAD_ENDPOINT', default='https://api.roboflow.com')
+ROBOFLOW_CONFIDENCE_THRESHOLD: float = float(config('ROBOFLOW_CONFIDENCE_THRESHOLD', default='0.3'))
+ROBOFLOW_MIN_UPLOAD_INTERVAL: int = int(config('ROBOFLOW_MIN_UPLOAD_INTERVAL', default='300'))
+
 # Reconnection
 RECONNECT_BASE_DELAY: float = float(config('RECONNECT_BASE_DELAY', default='1.0'))
 RECONNECT_MAX_DELAY: float = float(config('RECONNECT_MAX_DELAY', default='30.0'))

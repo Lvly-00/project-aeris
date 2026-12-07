@@ -209,6 +209,26 @@ class IncidentPusher:
                         det.incident_type, det.confidence,
                     )
 
+                # Upload to Roboflow for active learning (non-blocking, fire & smoke only)
+                if det.incident_type in ("Fire", "Smoke") and det.frame is not None:
+                    try:
+                        from .roboflow_active_learning import get_roboflow_active_learning
+                        roboflow = get_roboflow_active_learning()
+                        if roboflow.is_configured():
+                            # Create a detection with the original frame for Roboflow
+                            roboflow_det = Detection(
+                                camera_id=det.camera_id,
+                                incident_type=det.incident_type,
+                                confidence=det.confidence,
+                                bbox=det.bbox,
+                                timestamp=time.time(),
+                                frame=det.frame,
+                            )
+                            roboflow.upload_detection(roboflow_det, with_annotation=False)
+                            logger.info(f"[Roboflow] Uploaded evidence: camera={det.camera_id}, type={det.incident_type}")
+                    except Exception as e:
+                        logger.warning(f"[Roboflow] Upload failed (non-blocking): {e}")
+
             elif resp.status_code in (401, 403):
                 logger.warning(
                     "Camera %d: incident push returned %d — the backend rejected the "

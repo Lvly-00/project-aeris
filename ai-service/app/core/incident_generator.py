@@ -13,6 +13,7 @@ from typing import Optional
 from datetime import datetime
 from decouple import config
 from ..models.yolo_detector import Detection
+from .roboflow_active_learning import get_roboflow_active_learning
 
 logger = logging.getLogger(__name__)
 
@@ -88,6 +89,16 @@ class IncidentGenerator:
                 result = response.json()
                 incident_id = result.get('id')
                 logger.info(f"Created incident {incident_id} for {detection.incident_type} from camera {detection.camera_id}")
+                
+                # Upload to Roboflow for active learning (raw image for manual labeling)
+                try:
+                    roboflow = get_roboflow_active_learning()
+                    if roboflow.is_configured():
+                        logger.info(f"[IncidentGenerator] Uploading to Roboflow: camera={detection.camera_id}, type={detection.incident_type}")
+                        roboflow.upload_detection(detection, camera_info, with_annotation=False)
+                except Exception as e:
+                    logger.warning(f"Roboflow upload failed (non-blocking): {e}")
+                
                 return incident_id
             else:
                 logger.error(f"Failed to create incident: {response.status_code} {response.text}")

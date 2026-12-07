@@ -197,6 +197,9 @@ class CameraManager:
             self._cameras.pop(camera_id, None)
         self._cache.remove(camera_id)
         self._auto_register_failed_at.pop(camera_id, None)
+        # Remove negative cache so camera can be re-registered if re-added to backend
+        if self._auto_register_failed_at.get(camera_id) == -1:
+            self._auto_register_failed_at.pop(camera_id, None)
         logger.info("Camera %d: Deregistered", camera_id)
 
     def pause_camera(self, camera_id: int):
@@ -272,6 +275,10 @@ class CameraManager:
         if failed_at is not None and (time.time() - failed_at) < AUTO_REGISTER_BACKOFF_S:
             return False
 
+        # If we previously got a 404, don't retry (camera was deleted from backend)
+        if self._auto_register_failed_at.get(camera_id) == -1:
+            return False
+
         with self._auto_register_lock:
             if camera_id in self._auto_registered:
                 return True
@@ -291,6 +298,19 @@ class CameraManager:
                     headers={"X-Internal-Key": internal_key},
                     timeout=5,
                 )
+                if resp.status_code == 404:
+                    # Camera deleted from backend - permanently mark as failed (negative cache)
+                    # Also deregister if it was already registered
+                    if camera_id in self._cameras:
+                        logger.info("Camera %d: Deleted from backend, deregistering", camera_id)
+                        self.deregister_camera(camera_id)
+                    self._auto_register_failed_at[camera_id] = -1
+                    self.set_camera_error(
+                        camera_id,
+                        "Camera not found in backend (deleted)",
+                    )
+                    logger.info("Camera %d: Not found in backend (deleted), will not retry", camera_id)
+                    return False
                 if resp.status_code != 200:
                     self.set_camera_error(
                         camera_id,

@@ -6,6 +6,7 @@ Supports GPU/CPU device selection with automatic fallback.
 import logging
 import os
 from threading import Lock
+from typing import Optional
 
 from ultralytics import YOLO
 from decouple import config
@@ -97,3 +98,12 @@ class ModelRegistry:
 
     def set_iou_threshold(self, threshold: float):
         self.iou_threshold = max(0.0, min(1.0, threshold))
+
+    def reload_model(self, model_path: Optional[str] = None):
+        """Reload the YOLO model from a new path (e.g., after Roboflow download)."""
+        if model_path:
+            self.model_path = model_path
+        logger.info("Reloading YOLO model from %s", self.model_path)
+        self.load_model()
+        return self.model is not None
+
