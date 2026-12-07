@@ -195,8 +195,19 @@ export default function ProfilePage() {
   }
 
   return (
-    <Container size="xl" py="xl" style={{ backgroundColor: 'var(--mantine-color-body)', minHeight: '100vh' }}>
-      {/* PageHeader */}
+    <Container
+      size="xl"
+      style={{
+        backgroundColor: 'var(--mantine-color-body)',
+        height: 'calc(100vh - var(--aeris-titlebar-height, 0px) - 80px - 48px)',
+        display: 'flex',
+        flexDirection: 'column',
+        overflow: 'hidden',
+        paddingTop: '24px',
+        paddingBottom: '24px',
+      }}
+    >
+      {/* Page header */}
       <Box mb="xl">
         <Group gap="xs" align="center">
           <Box
@@ -220,7 +231,7 @@ export default function ProfilePage() {
         </Group>
       </Box>
 
-      <Grid gutter={30}>
+      <Grid gutter={30} style={{ flex: 1, minHeight: 0, overflow: 'hidden', paddingBottom: '24px' }}>
         {/* SIDEBAR */}
         <Grid.Col span={{ base: 12, md: 3 }}>
           <Paper withBorder radius={15} p={40} style={{ height: '100%' }}>
@@ -268,7 +279,7 @@ export default function ProfilePage() {
               <Title order={3} c="orange" fw={700} mt="md" ta="center">
                 {userData.first_name} {userData.last_name}
               </Title>
-              <Text c="dimmed" fz="sm" fw={600}>{userData.role}</Text>
+              <Text c="dimmed" fz="md" fw={600}>{userData.role}</Text>
             </Stack>
           </Paper>
         </Grid.Col>
@@ -280,17 +291,17 @@ export default function ProfilePage() {
             <Paper withBorder radius={15} p={30}>
               <Stack gap={0}>
                 <Title order={4} fw={700}>PERSONAL INFORMATION</Title>
-                <Text size="xs" c="dimmed" mb="xl">
+                <Text fz="md" c="dimmed" mb="xl">
                   Manage registrar attributes, contact emails, and secure account access settings
                 </Text>
 
                 <Stack gap="md">
                   <Group justify="space-between" align="center" wrap="wrap" py="xs" style={{ rowGap: 12 }}>
                     <Stack gap={2}>
-                      <Text fw={700} fz="sm" c="var(--mantine-color-text)">Name</Text>
-                      <Text fz="sm" fw={500} c="var(--mantine-color-dimmed)">{userData.first_name} {userData.last_name}</Text>
+                      <Text fw={700} fz="md" c="var(--mantine-color-text)">Name</Text>
+                      <Text fz="md" fw={500} c="var(--mantine-color-dimmed)">{userData.first_name} {userData.last_name}</Text>
                     </Stack>
-                    <Button variant="filled" color="orange" size='sm' radius="sm" w={100} h={32}
+                    <Button variant="filled" color="orange" size="md" radius="md" fw={600} w={110}
                       onClick={() => setEditOpened(true)}>
                       Edit
                     </Button>
@@ -298,8 +309,8 @@ export default function ProfilePage() {
 
                   <Group justify="space-between" align="center" wrap="wrap" py="xs" style={{ rowGap: 12 }}>
                     <Stack gap={2}>
-                      <Text fw={700} fz="sm" c="var(--mantine-color-text)">Email</Text>
-                      <Text fz="sm" fw={500} c="var(--mantine-color-dimmed)">
+                      <Text fw={700} fz="md" c="var(--mantine-color-text)">Email</Text>
+                      <Text fz="md" fw={500} c="var(--mantine-color-dimmed)">
                         {revealEmail ? userData.email : maskedEmail(userData.email)}
                       </Text>
                     </Stack>
@@ -307,14 +318,14 @@ export default function ProfilePage() {
                       <Anchor
                         component="button"
                         type="button"
-                        fz="sm"
+                        fz="md"
                         fw={600}
                         c="var(--mantine-color-orange-filled)"
                         onClick={() => setRevealEmail((v) => !v)}
                       >
                         {revealEmail ? 'Hide' : 'Reveal'}
                       </Anchor>
-                      <Button variant="filled" color="orange" size='sm'  fw={600} radius="sm" w={100} h={32}
+                      <Button variant="filled" color="orange" size="md" fw={600} radius="md" w={110}
                         onClick={() => setEmailOpened(true)}>
                         Change
                       </Button>
@@ -323,10 +334,10 @@ export default function ProfilePage() {
 
                   <Group justify="space-between" align="center" wrap="wrap" py="xs" style={{ rowGap: 12 }}>
                     <Stack gap={2}>
-                      <Text fw={700} fz="sm" c="var(--mantine-color-text)">Password</Text>
-                      <Text fz="sm" fw={500} c="var(--mantine-color-dimmed)">••••••••</Text>
+                      <Text fw={700} fz="md" c="var(--mantine-color-text)">Password</Text>
+                      <Text fz="md" fw={500} c="var(--mantine-color-dimmed)">••••••••</Text>
                     </Stack>
-                    <Button variant="filled" color="orange" size='sm' radius="sm" w={100} h={32}
+                    <Button variant="filled" color="orange" size="md" radius="md" fw={600} w={110}
                       onClick={() => setPasswordOpened(true)}>
                       Change
                     </Button>
@@ -338,7 +349,7 @@ export default function ProfilePage() {
             {/* PREFERENCES */}
             <Paper withBorder radius={15} p={30}>
               <Title order={4} fw={700}>PREFERENCES</Title>
-              <Text size="xs" c="dimmed" mb="xl">
+              <Text fz="md" c="dimmed" mb="xl">
                 Customize your notification and display settings.
               </Text>
 
@@ -350,8 +361,8 @@ export default function ProfilePage() {
                     </Box>
                     
                     <Stack gap={0}>
-                      <Text size="sm" fw={700}>Receive Notifications</Text>
-                      <Text size="xs" c="dimmed">Get alerts about important updates</Text>
+                      <Text fz="md" fw={700}>Receive Notifications</Text>
+                      <Text fz="md" c="dimmed">Get alerts about important updates</Text>
                     </Stack>
                   </Group>
                   {updatingField === 'receive_notifications' ? (
@@ -372,8 +383,8 @@ export default function ProfilePage() {
                       <CheckShield width={20} height={20} color={userData.two_factor_enabled ? ORANGE : 'gray'} />
                     </Box>
                     <Stack gap={0}>
-                      <Text size="sm" fw={700}>Two-Factor Authentication</Text>
-                      <Text size="xs" c="dimmed">
+                      <Text fz="md" fw={700}>Two-Factor Authentication</Text>
+                      <Text fz="md" c="dimmed">
                         {userData.two_factor_enabled ? 'Extra layer of security is active' : 'Add extra security to your account'}
                       </Text>
                     </Stack>
@@ -397,8 +408,8 @@ export default function ProfilePage() {
                       <GlobeAlt width={20} height={20} color={ORANGE} />
                     </Box>
                     <Stack gap={0}>
-                      <Text size="sm" fw={700}>Language</Text>
-                      <Text size="xs" c="dimmed">Select your preferred language</Text>
+                      <Text fz="md" fw={700}>Language</Text>
+                      <Text fz="md" c="dimmed">Select your preferred language</Text>
                     </Stack>
                   </Group>
                   <Menu position="bottom-end" withArrow width={220}>
@@ -420,7 +431,7 @@ export default function ProfilePage() {
                           cursor: 'pointer',
                         }}
                       >
-                        <Text fz="sm" fw={500}>{userData.preferred_language}</Text>
+                        <Text fz="md" fw={500}>{userData.preferred_language}</Text>
                         {updatingField === 'preferred_language' ? (
                           <Loader size="xs" color="orange" aria-label="Saving language" />
                         ) : (
@@ -432,7 +443,7 @@ export default function ProfilePage() {
                       {['English', 'Filipino'].map((lang) => (
                         <Menu.Item
                           key={lang}
-                          fz="sm"
+                          fz="md"
                           onClick={() => handlePreferenceUpdate('preferred_language', lang)}
                           rightSection={
                             userData.preferred_language === lang ? (

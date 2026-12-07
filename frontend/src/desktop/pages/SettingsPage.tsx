@@ -30,12 +30,8 @@ import type { Contact } from '../components/Settings/contactTypes';
 
 const CONTACTS_PER_PAGE = 10;
 
-// Desktop navbar height (sticky at titlebar offset).
-const NAV_HEIGHT = 80;
-// Settings page header height (sticky just below the navbar).
-const PAGE_HEADER_HEIGHT = 72;
-// Sidebar sticks below both.
-const SIDEBAR_TOP = `calc(var(--aeris-titlebar-height, 0px) + ${NAV_HEIGHT}px + ${PAGE_HEADER_HEIGHT}px + 24px)`;
+// Sidebar sticks below the desktop navbar (80px) and the layout's 24px top padding.
+const SIDEBAR_TOP = 'calc(var(--aeris-titlebar-height, 0px) + 80px + 24px)';
 
 export default function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -256,17 +252,8 @@ export default function SettingsPage() {
 
   return (
     <Container size="xl" pb="xl" style={{ backgroundColor: 'var(--mantine-color-body)', minHeight: '100vh' }}>
-      {/* Page header — sticks flush below the navbar */}
-      <Box
-        py="md"
-        style={{
-          position: 'sticky',
-          top: `calc(var(--aeris-titlebar-height, 0px) + ${NAV_HEIGHT}px)`,
-          zIndex: 40,
-          backgroundColor: 'var(--mantine-color-body)',
-
-        }}
-      >
+      {/* Page header */}
+      <Box mb="xl" pt="xl">
         <Group gap="xs" align="center">
           <Box
             component="button"

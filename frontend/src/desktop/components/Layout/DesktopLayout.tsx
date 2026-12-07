@@ -322,7 +322,7 @@ export default function DesktopLayout() {
         </Container>
       </Box>
 
-      <Box component="main" style={{ flex: 1, padding: '24px 8px' }}>
+      <Box component="main" style={{ flex: 1, padding: '24px 8px', overflow: 'hidden' }}>
         <Container size="xl" fluid px={8}>
           <Outlet />
         </Container>
