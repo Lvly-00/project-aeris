@@ -8,6 +8,7 @@ import {
   MODAL_TONES,
   type ModalTone,
 } from './modalTheme';
+import { FIELD_BUTTON_FONT_SIZE, FIELD_BUTTON_HEIGHT } from '../../theme/formFieldStyles';
 
 interface ModalFooterProps {
   onCancel?: () => void;
@@ -78,10 +79,10 @@ export function ModalFooter({
           <Button
             variant={cancelVariant === 'text' ? 'subtle' : 'default'}
             color="gray"
-            size="sm"
-            h={MODAL_BUTTON_HEIGHT}
+            size="md"
+            h={FIELD_BUTTON_HEIGHT}
             radius="md"
-            fz="sm"
+            fz={FIELD_BUTTON_FONT_SIZE}
             fw={cancelVariant === 'text' ? 500 : 600}
             px={cancelVariant === 'text' ? 'sm' : undefined}
             fullWidth={stacked}
@@ -95,10 +96,10 @@ export function ModalFooter({
         <Button
           type={confirmType}
           color={tone === 'danger' ? 'red' : 'orange'}
-          size="sm"
-          h={MODAL_BUTTON_HEIGHT}
+          size="md"
+          h={FIELD_BUTTON_HEIGHT}
           radius="md"
-          fz="sm"
+          fz={FIELD_BUTTON_FONT_SIZE}
           fw={700}
           fullWidth={stacked}
           style={isEndAligned ? { flexShrink: 0 } : undefined}

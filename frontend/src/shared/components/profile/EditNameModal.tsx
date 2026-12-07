@@ -109,7 +109,7 @@ export default function EditNameModal({
         <ModalFooter
           onCancel={handleClose}
           cancelDisabled={loading}
-          confirmLabel="Save changes"
+          confirmLabel="Update"
           confirmLoading={loading}
           onConfirm={handleSubmit}
         />

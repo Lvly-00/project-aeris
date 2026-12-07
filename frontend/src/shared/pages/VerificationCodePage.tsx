@@ -16,6 +16,7 @@ import { Envelope } from '@boxicons/react';
 import { authAPI } from '../services/api';
 import type { VerificationTimings } from '../types';
 import { VerificationCodeForm } from '../components/verification/VerificationCodeForm';
+import { FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../theme/formFieldStyles';
 import { useVerificationTimers } from '../components/verification/useVerificationTimers';
 import { useRetryCountdown } from '../components/verification/useRetryCountdown';
 import {
@@ -232,20 +233,20 @@ export default function VerificationCodePage() {
       <Group grow gap="sm" w="100%">
         <Button
           variant="default"
-          h={54}
+          h={FIELD_BUTTON_HEIGHT}
           radius="md"
           fw={600}
-          fz={rem(15)}
+          fz={FIELD_BUTTON_FONT_SIZE}
           onClick={() => navigate(app === 'pwa' ? '/login' : '/desktop/login', { replace: true })}
         >
           Back to Log in
         </Button>
         <Button
-          h={54}
+          h={FIELD_BUTTON_HEIGHT}
           radius="md"
           color="orange"
           fw={700}
-          fz={rem(15)}
+          fz={FIELD_BUTTON_FONT_SIZE}
           loading={loading}
           disabled={code.length < 6 || expired}
           onClick={handleVerifyCode}

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Modal, Stack, Text, Button, Divider, Center, Image, Box, Checkbox, Group } from '@mantine/core';
 import TermsAndConditionsModal from './TermsAndConditionsModal';
 import PrivacyPolicyModal from './PrivacyPolicyModal';
+import { FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../theme/formFieldStyles';
 
 export interface AgreementModalProps {
   opened: boolean;
@@ -147,7 +148,8 @@ export default function AgreementModal({ opened, onAgree, onDecline }: Agreement
                 variant="subtle"
                 color="gray"
                 size="md"
-                h={48}
+                h={FIELD_BUTTON_HEIGHT}
+                fz={FIELD_BUTTON_FONT_SIZE}
                 fw={600}
                 onClick={onDecline}
                 disabled={loading}
@@ -158,8 +160,10 @@ export default function AgreementModal({ opened, onAgree, onDecline }: Agreement
                 disabled={!allChecked || loading}
                 color="orange"
                 size="md"
-                h={48}
+                h={FIELD_BUTTON_HEIGHT}
+                fz={FIELD_BUTTON_FONT_SIZE}
                 radius="md"
+                fw={700}
                 loading={loading}
                 onClick={handleAgree}
               >

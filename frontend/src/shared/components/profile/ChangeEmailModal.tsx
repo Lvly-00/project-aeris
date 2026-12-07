@@ -19,6 +19,7 @@ import { AppModal } from '../modals/AppModal';
 import { ModalHeader } from '../modals/ModalHeader';
 import { ModalFooter } from '../modals/ModalFooter';
 import { ChangeEmailFields } from './changeEmail/ChangeEmailFields';
+import { FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../../theme/formFieldStyles';
 
 interface ChangeEmailModalProps {
   opened: boolean;
@@ -122,7 +123,7 @@ export default function ChangeEmailModal({
         title="Verify your email"
         subtitle="Code confirmed. Enter your new email address next."
         attemptsScope="email-change"
-        verifyLabel="Continue"
+        verifyLabel="Verify"
         cancelLabel="Cancel"
         autoRedirectMs={0}
         onSendCode={async () => (await authAPI.initiateEmailChange()).data}
@@ -135,10 +136,10 @@ export default function ChangeEmailModal({
         opened={opened && verified}
         onClose={handleClose}
         size="md"
-        label="Update your email"
+        label="Edit email"
         header={
           <ModalHeader
-            title="Update your email"
+            title="Edit email"
             description="Enter the new address and confirm it with your password."
             icon={<Envelope width={20} height={20} />}
             onClose={handleClose}
@@ -148,7 +149,7 @@ export default function ChangeEmailModal({
           <ModalFooter
             onCancel={handleClose}
             cancelDisabled={loading}
-            confirmLabel="Update email"
+            confirmLabel="Update"
             confirmLoading={loading}
             onConfirm={handleConfirm}
           />
@@ -203,11 +204,11 @@ export default function ChangeEmailModal({
 
           <Group grow gap="sm" mt="xl" w="100%" wrap="nowrap">
             <Button
-              h={48}
+              h={FIELD_BUTTON_HEIGHT}
+              fz={FIELD_BUTTON_FONT_SIZE}
               radius="md"
               color="orange"
               fw={700}
-              style={{ fontSize: rem(16) }}
               onClick={handleLogoutAndRedirect}
             >
               Continue

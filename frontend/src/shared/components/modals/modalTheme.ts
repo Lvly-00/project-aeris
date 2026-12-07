@@ -1,5 +1,7 @@
 import { useComputedColorScheme } from '@mantine/core';
 
+import { FIELD_BUTTON_HEIGHT } from '../../theme/formFieldStyles';
+
 /**
  * The modal frame's shared measurements. Every dialog in the app uses these so
  * the shell is identical from the login screen to the incident desk.
@@ -76,8 +78,8 @@ export const MODAL_PADDING_Y = { base: 18, sm: 22 } as const;
 /** One radius for every modal corner. */
 export const MODAL_RADIUS = 16;
 
-/** Comfortable touch height; smaller than the old 54px buttons. */
-export const MODAL_BUTTON_HEIGHT = 44;
+/** Comfortable touch height; matches the login and form action buttons. */
+export const MODAL_BUTTON_HEIGHT = FIELD_BUTTON_HEIGHT;
 
 export function useModalAccent() {
   const isDark =

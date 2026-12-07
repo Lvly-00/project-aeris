@@ -15,6 +15,7 @@ import { Bell, CheckShield, GlobeAlt, Moon, Sun } from '@boxicons/react';
 import type { User } from '../../../shared/types';
 import { CARD_PADDING, useProfileAccent } from './profileTheme';
 import ProfileSectionHeading from './ProfileSectionHeading';
+import { formFieldStyles } from '../../../shared/theme/formFieldStyles';
 
 interface PreferenceRowProps {
   icon: ReactNode;
@@ -166,7 +167,7 @@ export default function PreferencesSection({
 
         <Select
           mt="sm"
-          size="sm"
+          size="md"
           radius="md"
           aria-label="Preferred language"
           allowDeselect={false}
@@ -175,6 +176,7 @@ export default function PreferencesSection({
           data={['English', 'Filipino']}
           w="100%"
           maw={rem(240)}
+          styles={formFieldStyles}
           disabled={updatingField === 'preferred_language'}
           rightSection={
             updatingField === 'preferred_language' ? (

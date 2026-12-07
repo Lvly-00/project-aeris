@@ -1,6 +1,8 @@
 import { Stack, TextInput } from '@mantine/core';
 import { User } from '@boxicons/react';
 
+import { formFieldStyles } from '../../../theme/formFieldStyles';
+
 interface EditNameFieldsProps {
   firstName: string;
   lastName: string;
@@ -10,15 +12,6 @@ interface EditNameFieldsProps {
 }
 
 const DIMMED = 'var(--mantine-color-dimmed)';
-
-const labelStyles = {
-  label: {
-    color: 'var(--mantine-color-orange-6)',
-    fontWeight: 600 as const,
-    fontSize: '13px',
-    marginBottom: '4px',
-  },
-};
 
 export function EditNameFields({
   firstName,
@@ -41,7 +34,7 @@ export function EditNameFields({
         maxLength={100}
         autoComplete="given-name"
         leftSection={<User width={17} height={17} color={DIMMED} />}
-        styles={labelStyles}
+        styles={formFieldStyles}
       />
       <TextInput
         label="Last name"
@@ -55,7 +48,7 @@ export function EditNameFields({
         maxLength={100}
         autoComplete="family-name"
         leftSection={<User width={17} height={17} color={DIMMED} />}
-        styles={labelStyles}
+        styles={formFieldStyles}
       />
     </Stack>
   );

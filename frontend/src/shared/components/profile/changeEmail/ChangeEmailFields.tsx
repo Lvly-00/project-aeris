@@ -2,6 +2,7 @@ import { Stack, TextInput } from '@mantine/core';
 import { Envelope, Lock } from '@boxicons/react';
 
 import NoCopyPasswordInput from '../../NoCopyPasswordInput';
+import { formFieldStyles } from '../../../theme/formFieldStyles';
 
 interface ChangeEmailFieldsProps {
   newEmail: string;
@@ -12,15 +13,6 @@ interface ChangeEmailFieldsProps {
 }
 
 const DIMMED = 'var(--mantine-color-dimmed)';
-
-const labelStyles = {
-  label: {
-    color: 'var(--mantine-color-orange-6)',
-    fontWeight: 600 as const,
-    fontSize: '13px',
-    marginBottom: '4px',
-  },
-};
 
 export function ChangeEmailFields({
   newEmail,
@@ -45,7 +37,7 @@ export function ChangeEmailFields({
         autoComplete="email"
         inputMode="email"
         leftSection={<Envelope width={17} height={17} color={DIMMED} />}
-        styles={{ ...labelStyles, section: { color: DIMMED } }}
+        styles={{ ...formFieldStyles, section: { color: DIMMED } }}
       />
       <NoCopyPasswordInput
         label="Current password"
@@ -59,7 +51,7 @@ export function ChangeEmailFields({
         maxLength={128}
         autoComplete="current-password"
         leftSection={<Lock width={17} height={17} color={DIMMED} />}
-        styles={{ ...labelStyles, section: { color: DIMMED } }}
+        styles={{ ...formFieldStyles, section: { color: DIMMED } }}
       />
     </Stack>
   );

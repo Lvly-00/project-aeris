@@ -13,10 +13,16 @@ import { ChangePasswordFields } from './changePassword/ChangePasswordFields';
 interface ChangePasswordModalProps {
   opened: boolean;
   onClose: () => void;
+  /** Desktop fits the whole form; phones still need the sheet to scroll. */
+  scrollable?: boolean;
 }
 
 /** Validates and submits the password change; the fields live in ./changePassword. */
-export default function ChangePasswordModal({ opened, onClose }: ChangePasswordModalProps) {
+export default function ChangePasswordModal({
+  opened,
+  onClose,
+  scrollable = true,
+}: ChangePasswordModalProps) {
   const { logout } = useAuth();
 
   const [currentPassword, setCurrentPassword] = useState('');
@@ -119,10 +125,11 @@ export default function ChangePasswordModal({ opened, onClose }: ChangePasswordM
         opened={opened}
         onClose={handleClose}
         size="md"
-        label="Update your password"
+        label="Edit password"
+        scrollable={scrollable}
         header={
           <ModalHeader
-            title="Update your password"
+            title="Edit password"
             description="Enter your current password, then choose a new one."
             icon={<Lock width={20} height={20} />}
             onClose={handleClose}
@@ -132,7 +139,7 @@ export default function ChangePasswordModal({ opened, onClose }: ChangePasswordM
           <ModalFooter
             onCancel={handleClose}
             cancelDisabled={loading}
-            confirmLabel="Update password"
+            confirmLabel="Update"
             confirmLoading={loading}
             onConfirm={handleSubmit}
           />

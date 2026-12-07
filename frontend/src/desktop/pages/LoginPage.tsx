@@ -24,6 +24,7 @@ import { clearTokens } from '../../shared/utils/tokenStorage';
 import type { VerificationTimings } from '../../shared/types';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 import NoCopyPasswordInput from '../../shared/components/NoCopyPasswordInput';
+import { formFieldStyles } from '../../shared/theme/formFieldStyles';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -123,15 +124,6 @@ export default function LoginPage() {
 
   const ORANGE = 'var(--mantine-color-orange-6)';
 
-  const labelStyles = {
-    label: {
-      color: ORANGE,
-      fontWeight: 600,
-      fontSize: rem(13),
-      marginBottom: rem(4),
-    },
-  };
-
   return (
     <Box
       style={{
@@ -186,10 +178,7 @@ export default function LoginPage() {
                 maxLength={254}
                 {...form.getInputProps('email')}
                 leftSection={<Envelope width={17} height={17} color="var(--mantine-color-dimmed)" />}
-                styles={{
-                  input: { height: rem(50) },
-                  ...labelStyles,
-                }}
+                styles={formFieldStyles}
               />
 
               <NoCopyPasswordInput
@@ -204,10 +193,7 @@ export default function LoginPage() {
                 visibilityToggleIcon={({ reveal }) =>
                   reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                 }
-                styles={{
-                  input: { height: rem(50) },
-                  ...labelStyles,
-                }}
+                styles={formFieldStyles}
               />
 
               <Group justify="space-between">

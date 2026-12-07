@@ -12,6 +12,7 @@ import {
 import { Phone } from '@boxicons/react';
 
 import type { EmergencyContact } from '../../../shared/types';
+import { formFieldStyles } from '../../../shared/theme/formFieldStyles';
 
 interface IncidentContactProps {
   contacts: EmergencyContact[];
@@ -77,6 +78,7 @@ export const IncidentContact = ({ contacts, responder, disabled = false }: Incid
             searchable
             leftSection={<Phone width={16} height={16} />}
             size="md"
+            styles={formFieldStyles}
             style={{ flex: 1, minWidth: 0 }}
           />
         ) : (

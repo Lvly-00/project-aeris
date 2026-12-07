@@ -36,6 +36,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { ChevronLeft, DotsVerticalRounded, Phone, Plus, Save, Search, Trash, User, X } from '@boxicons/react';
 import { aiAPI, contactsAPI } from '../../shared/services/api';
+import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../../shared/theme/formFieldStyles';
 
 const INCIDENT_TYPES = [
   'Fire', 'Smoke', 'Vehicle_Accident',
@@ -438,7 +439,9 @@ export default function SettingsPage() {
               loading={saveConfigMutation.isPending}
               color="orange"
               radius="md"
-              h={40}
+              h={FIELD_BUTTON_HEIGHT}
+              fz={FIELD_BUTTON_FONT_SIZE}
+              fw={700}
             >
               Save AI Configuration
             </Button>
@@ -676,8 +679,8 @@ export default function SettingsPage() {
             maxLength={100}
             leftSection={<User width={18} height={18} color="var(--mantine-color-dimmed)" />}
             styles={{
-              input: { border: '1.5px solid var(--mantine-color-default-border)' },
-              label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '4px' },
+              ...formFieldStyles,
+              input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
             }}
           />
           <TextInput
@@ -697,8 +700,8 @@ export default function SettingsPage() {
             inputMode="numeric"
             leftSection={<User width={18} height={18} color="var(--mantine-color-dimmed)" />}
             styles={{
-              input: { border: '1.5px solid var(--mantine-color-default-border)' },
-              label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '4px' },
+              ...formFieldStyles,
+              input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
             }}
           />
 
@@ -717,8 +720,8 @@ export default function SettingsPage() {
             radius="md"
             leftSection={<Phone width={18} height={18} color="var(--mantine-color-dimmed)" />}
             styles={{
-              input: { border: '1.5px solid var(--mantine-color-default-border)' },
-              label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '4px' },
+              ...formFieldStyles,
+              input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
             }}
           />
 
@@ -733,7 +736,8 @@ export default function SettingsPage() {
               <Button
                 variant="default"
                 size="md"
-                h={48}
+                h={FIELD_BUTTON_HEIGHT}
+                fz={FIELD_BUTTON_FONT_SIZE}
                 radius="md"
                 fw={500}
                 onClick={() => { setAddContactOpened(false); setContactName(''); setContactNumber(''); setContactCategory(null); setNameError(null); setNumberError(null); }}
@@ -743,13 +747,14 @@ export default function SettingsPage() {
               <Button
                 color="orange"
                 size="md"
-                h={48}
+                h={FIELD_BUTTON_HEIGHT}
+                fz={FIELD_BUTTON_FONT_SIZE}
                 radius="md"
                 fw={700}
                 onClick={handleAddContact}
                 loading={createContactMutation.isPending}
               >
-                Add Contact
+                Save
               </Button>
             </Group>
           </Box>
@@ -767,8 +772,27 @@ export default function SettingsPage() {
           Are you sure you want to delete <b>{selectedContactIds.length}</b> selected contact{selectedContactIds.length === 1 ? '' : 's'}? This action cannot be undone.
         </Text>
         <Group justify="flex-end" mt="lg" gap="sm">
-          <Button variant="default" onClick={() => setBulkDeleteContactsOpened(false)}>Cancel</Button>
-          <Button color="red" leftSection={<Trash width={16} height={16} />} onClick={handleBulkDeleteContacts}>
+          <Button
+            variant="default"
+            size="md"
+            h={FIELD_BUTTON_HEIGHT}
+            fz={FIELD_BUTTON_FONT_SIZE}
+            radius="md"
+            fw={600}
+            onClick={() => setBulkDeleteContactsOpened(false)}
+          >
+            Cancel
+          </Button>
+          <Button
+            color="red"
+            size="md"
+            h={FIELD_BUTTON_HEIGHT}
+            fz={FIELD_BUTTON_FONT_SIZE}
+            radius="md"
+            fw={700}
+            leftSection={<Trash width={16} height={16} />}
+            onClick={handleBulkDeleteContacts}
+          >
             Delete Selected
           </Button>
         </Group>
@@ -792,6 +816,11 @@ export default function SettingsPage() {
         <Group justify="flex-end" mt="lg" gap="sm">
           <Button
             variant="default"
+            size="md"
+            h={FIELD_BUTTON_HEIGHT}
+            fz={FIELD_BUTTON_FONT_SIZE}
+            radius="md"
+            fw={600}
             onClick={() => setContactToDelete(null)}
             disabled={deleteContactMutation.isPending}
           >
@@ -799,6 +828,11 @@ export default function SettingsPage() {
           </Button>
           <Button
             color="red"
+            size="md"
+            h={FIELD_BUTTON_HEIGHT}
+            fz={FIELD_BUTTON_FONT_SIZE}
+            radius="md"
+            fw={700}
             leftSection={<Trash  width={ 16 } height={ 16 } />}
             loading={deleteContactMutation.isPending}
             onClick={() => contactToDelete && deleteContactMutation.mutate(contactToDelete.id)}

@@ -173,13 +173,13 @@ export default function ProfilePictureReviewModal({
       opened={opened && !!file}
       onClose={onClose}
       size="md"
-      label="Adjust profile photo"
+      label="Preview"
       scrollable={false}
       closeOnClickOutside={!busy}
       closeOnEscape={!busy}
       header={
         <ModalHeader
-          title="Adjust profile photo"
+          title="Preview"
           description="Drag to reposition, zoom, or rotate before saving."
           icon={<Camera width={20} height={20} />}
           onClose={onClose}
@@ -190,7 +190,7 @@ export default function ProfilePictureReviewModal({
         <ModalFooter
           onCancel={onClose}
           cancelDisabled={busy}
-          confirmLabel="Use this photo"
+          confirmLabel="Save"
           confirmLoading={busy}
           confirmDisabled={!url || busy}
           onConfirm={handleConfirm}

@@ -7,6 +7,7 @@ import {
   VERIFICATION_CODE_EXPIRED_MESSAGE,
 } from './verificationMeta';
 import { useModalAccent } from '../modals/modalTheme';
+import { FIELD_HEIGHT } from '../../theme/formFieldStyles';
 
 interface VerificationCodeFormProps {
   code: string;
@@ -73,9 +74,9 @@ export function VerificationCodeForm({
           },
           input: {
             width: '100%',
-            height: rem(54),
+            height: FIELD_HEIGHT,
             fontSize: rem(20),
-            fontWeight: 700,
+            fontWeight: 400,
             fontVariantNumeric: 'tabular-nums',
             borderRadius: rem(12),
             borderColor: expired ? 'var(--mantine-color-default-border)' : undefined,

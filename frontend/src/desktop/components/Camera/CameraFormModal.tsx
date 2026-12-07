@@ -5,18 +5,10 @@ import {
 import { useForm } from '@mantine/form';
 import { useEffect } from 'react';
 import { Broadcast, Camera, FolderOpen, GlobeAlt, Video, X } from '@boxicons/react';
+import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../../../shared/theme/formFieldStyles';
 
 const ORANGE = '#FF6B00';
 const SUBMIT = '#FF5722';
-
-const labelStyles = {
-  label: {
-    color: 'var(--mantine-color-orange-6)',
-    fontWeight: 600 as const,
-    fontSize: '13px',
-    marginBottom: '4px',
-  },
-};
 
 interface CameraFormModalProps {
   opened: boolean;
@@ -136,7 +128,10 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
             radius="md"
             size="md"
             leftSection={<Camera width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
-            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+            styles={{
+              ...formFieldStyles,
+              input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+            }}
           />
 
           <Box>
@@ -158,9 +153,9 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
                 size="md"
                 leftSection={<Broadcast width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
                 styles={{
+                  ...formFieldStyles,
                   root: { flex: '1 1 0', minWidth: 0 },
-                  input: { border: '1.5px solid var(--mantine-color-default-border)' },
-                  ...labelStyles,
+                  input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
                 }}
               />
 
@@ -176,7 +171,8 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
                         {...props}
                         variant="outline"
                         color="gray"
-                        h={42}
+                        h={FIELD_BUTTON_HEIGHT}
+                        fz={FIELD_BUTTON_FONT_SIZE}
                         radius="md"
                         leftSection={<FolderOpen width={18} height={18} />}
                         styles={{ root: { border: '1.5px solid var(--mantine-color-default-border)' } }}
@@ -203,7 +199,10 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
             size="md"
             comboboxProps={{ zIndex: 1200 }}
             leftSection={<Video width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
-            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+            styles={{
+              ...formFieldStyles,
+              input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+            }}
           />
 
           <TextInput
@@ -214,7 +213,10 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
             radius="md"
             size="md"
             leftSection={<GlobeAlt width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
-            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+            styles={{
+              ...formFieldStyles,
+              input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+            }}
           />
 
           {/* Footer Actions */}
@@ -230,7 +232,8 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
                 variant="default"
                 color="gray"
                 size="md"
-                h={48}
+                h={FIELD_BUTTON_HEIGHT}
+                fz={FIELD_BUTTON_FONT_SIZE}
                 radius="md"
                 fw={600}
                 onClick={onClose}
@@ -240,13 +243,14 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
               <Button
                 color="orange"
                 size="md"
-                h={48}
+                h={FIELD_BUTTON_HEIGHT}
+                fz={FIELD_BUTTON_FONT_SIZE}
                 radius="md"
                 fw={700}
                 type="submit"
                 loading={loading}
               >
-                {initialValues ? 'Update Camera' : 'Add Camera'}
+                {initialValues ? 'Update' : 'Save'}
               </Button>
             </Group>
           </Box>

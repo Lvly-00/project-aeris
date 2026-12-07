@@ -3,6 +3,7 @@ import { Lock } from '@boxicons/react';
 
 import PasswordRequirements from '../../PasswordRequirements';
 import NoCopyPasswordInput from '../../NoCopyPasswordInput';
+import { formFieldStyles } from '../../../theme/formFieldStyles';
 
 interface ChangePasswordFieldsProps {
   currentPassword: string;
@@ -15,15 +16,6 @@ interface ChangePasswordFieldsProps {
 }
 
 const DIMMED = 'var(--mantine-color-dimmed)';
-
-const labelStyles = {
-  label: {
-    color: 'var(--mantine-color-orange-6)',
-    fontWeight: 600 as const,
-    fontSize: '13px',
-    marginBottom: '4px',
-  },
-};
 
 export function ChangePasswordFields({
   currentPassword,
@@ -48,7 +40,7 @@ export function ChangePasswordFields({
         maxLength={128}
         autoComplete="current-password"
         leftSection={<Lock width={17} height={17} color={DIMMED} />}
-        styles={labelStyles}
+        styles={formFieldStyles}
       />
 
       <Box>
@@ -64,7 +56,7 @@ export function ChangePasswordFields({
           maxLength={128}
           autoComplete="new-password"
           leftSection={<Lock width={17} height={17} color={DIMMED} />}
-          styles={labelStyles}
+          styles={formFieldStyles}
         />
         <Box mt="xs">
           <PasswordRequirements password={newPassword} />
@@ -83,7 +75,7 @@ export function ChangePasswordFields({
         maxLength={128}
         autoComplete="new-password"
         leftSection={<Lock width={17} height={17} color={DIMMED} />}
-        styles={labelStyles}
+        styles={formFieldStyles}
       />
     </Stack>
   );

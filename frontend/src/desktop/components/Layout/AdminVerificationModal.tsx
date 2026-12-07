@@ -1,6 +1,7 @@
 import { Modal, Button, Text, Stack, Group, Box, Title, ActionIcon, Divider } from '@mantine/core';
 import { Lock, User, X } from '@boxicons/react';
 import NoCopyPasswordInput from '../../../shared/components/NoCopyPasswordInput';
+import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../../../shared/theme/formFieldStyles';
 
 const ORANGE = '#FF6B00';
 
@@ -80,8 +81,11 @@ export function AdminVerificationModal({
           size="md"
           leftSection={<Lock width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
           styles={{
-            input: { border: '1.5px solid var(--mantine-color-default-border)' },
-            label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600, fontSize: '13px', marginBottom: '5px' },
+            ...formFieldStyles,
+            input: {
+              ...formFieldStyles.input,
+              border: '1.5px solid var(--mantine-color-default-border)',
+            },
           }}
         />
 
@@ -104,10 +108,11 @@ export function AdminVerificationModal({
             color="gray"
             radius="md"
             size="md"
-            h={44}
+            h={FIELD_BUTTON_HEIGHT}
+            fz={FIELD_BUTTON_FONT_SIZE}
             onClick={onClose}
             styles={{
-              root: { border: '1.5px solid var(--mantine-color-default-border)', color: 'var(--mantine-color-text)', height: 'auto' },
+              root: { border: '1.5px solid var(--mantine-color-default-border)', color: 'var(--mantine-color-text)' },
               label: { whiteSpace: 'normal', lineHeight: 1.4 },
             }}
           >
@@ -116,13 +121,13 @@ export function AdminVerificationModal({
           <Button
             radius="md"
             size="md"
-            h={44}
+            h={FIELD_BUTTON_HEIGHT}
+            fz={FIELD_BUTTON_FONT_SIZE}
             onClick={onSubmit}
             loading={loading}
             disabled={throttled}
-            color="#FA5401"
+            color="orange"
             styles={{
-              root: { height: 'auto' },
               label: { whiteSpace: 'normal', lineHeight: 1.4 },
             }}
           >

@@ -5,6 +5,7 @@ import { XCircle } from '@boxicons/react';
 import { ConfirmModal } from '../../../shared/components/modals/ConfirmModal';
 import type { DismissReason } from '../../../shared/types';
 import { DISMISS_REASONS } from './dismissReasons';
+import { formTextareaStyles } from '../../../shared/theme/formFieldStyles';
 
 interface DismissIncidentModalProps {
   opened: boolean;
@@ -78,9 +79,7 @@ export function DismissIncidentModal({
         mt="md"
         label="Details (optional)"
         placeholder="Anything else worth recording"
-        styles={{
-          label: { color: 'var(--mantine-color-orange-6)', fontWeight: 600 },
-        }}
+        styles={formTextareaStyles}
         value={notes}
         onChange={(event) => setNotes(event.currentTarget.value)}
         autosize

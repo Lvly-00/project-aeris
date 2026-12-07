@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Paper,
@@ -24,6 +24,7 @@ import { AUTH_MESSAGES, mapLoginError } from '../../shared/utils/authErrors';
 import type { VerificationTimings } from '../../shared/types';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 import NoCopyPasswordInput from '../../shared/components/NoCopyPasswordInput';
+import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../../shared/theme/formFieldStyles';
 
 export default function LoginPage() {
     const navigate = useNavigate();
@@ -78,7 +79,7 @@ export default function LoginPage() {
         };
     }, []);
 
-    // Detect iOS Safari ΓÇö it never fires beforeinstallprompt
+    // Detect iOS Safari G�� it never fires beforeinstallprompt
     const isIos = typeof window !== 'undefined' &&
         /iphone|ipad|ipod/i.test(navigator.userAgent) &&
         !(window as any).MSStream;
@@ -147,7 +148,7 @@ export default function LoginPage() {
                 return;
             }
 
-            // No navigate() needed ΓÇö setUser() inside login() flips
+            // No navigate() needed G�� setUser() inside login() flips
             // isAuthenticated and the router redirects automatically.
         } catch (err: any) {
             const mapped = mapLoginError(err);
@@ -168,15 +169,6 @@ export default function LoginPage() {
     };
 
     const PRIMARY_ORANGE = 'var(--mantine-color-orange-6)';
-
-    const labelStyles = {
-        label: {
-            color: PRIMARY_ORANGE,
-            fontWeight: 600,
-            fontSize: rem(13),
-            marginBottom: rem(4),
-        },
-    };
 
     return (
         <Box
@@ -243,10 +235,7 @@ export default function LoginPage() {
                                         maxLength={254}
                                         {...form.getInputProps('email')}
                                         leftSection={<Envelope width={17} height={17} color="var(--mantine-color-dimmed)" />}
-                                        styles={{
-                                            input: { height: rem(50) },
-                                            ...labelStyles,
-                                        }}
+                                        styles={formFieldStyles}
                                     />
 
                                     <NoCopyPasswordInput
@@ -261,10 +250,7 @@ export default function LoginPage() {
                                         visibilityToggleIcon={({ reveal }) =>
                                             reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
                                         }
-                                        styles={{
-                                            input: { height: rem(50) },
-                                            ...labelStyles,
-                                        }}
+                                        styles={formFieldStyles}
                                     />
 
                                     <Group justify="space-between">
@@ -298,7 +284,8 @@ export default function LoginPage() {
                                         type="submit"
                                         fullWidth
                                         size="md"
-                                        h={52}
+                                        h={FIELD_BUTTON_HEIGHT}
+                                        fz={FIELD_BUTTON_FONT_SIZE}
                                         radius="md"
                                         mt="xs"
                                         loading={loading}
@@ -415,14 +402,14 @@ export default function LoginPage() {
                 onClose={() => { setTwoFAOpen(false); setTwoFAEmail(''); setTwoFATimings(null); }}
                 email={twoFAEmail}
                 onSendCode={async () => {
-                    // Code was already sent by the login endpoint ΓÇö no need to send again.
+                    // Code was already sent by the login endpoint G�� no need to send again.
                     // But the modal expects this to exist. We use the login endpoint
                     // to re-trigger if needed. For now, just resolve.
                 }}
                 onVerify={async (code) => {
                     await verify2FALogin(twoFAEmail, code, rememberMe);
                 }}
-                onVerified={() => { /* verify2FALogin() already called setUser() ΓÇö router handles redirect. */ }}
+                onVerified={() => { /* verify2FALogin() already called setUser() G�� router handles redirect. */ }}
                 title="Verify it's you"
                 subtitle="You're verified. Redirecting you now."
                 attemptsScope="login-2fa"
@@ -433,7 +420,7 @@ export default function LoginPage() {
                 resendable={false}
             />
 
-            {/* ΓöÇΓöÇ iOS "Add to Home Screen" bottom drawer ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ */}
+            {/* G��G�� iOS "Add to Home Screen" bottom drawer G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G��G�� */}
             {showIosDrawer && (
                 <Box
                     style={{
@@ -445,7 +432,7 @@ export default function LoginPage() {
                         justifyContent: 'flex-end',
                     }}
                 >
-                    {/* Dimmed backdrop ΓÇö tap to dismiss */}
+                    {/* Dimmed backdrop G�� tap to dismiss */}
                     <Box
                         onClick={dismissIosDrawer}
                         style={{
@@ -491,7 +478,7 @@ export default function LoginPage() {
                             </Box>
                             <Text fw={700} fz={18} ta="center">Install AERIS</Text>
                             <Text fz={13} c="dimmed" ta="center" lh={1.4}>
-                                Add to your Home Screen for quick access ΓÇö works offline too.
+                                Add to your Home Screen for quick access G�� works offline too.
                             </Text>
                         </Stack>
 
@@ -530,7 +517,7 @@ export default function LoginPage() {
                                         Tap{' '}
                                         <Text span fw={700} c={PRIMARY_ORANGE}>
                                             {/* iOS share icon in Unicode */}
-                                            ΓÄÖ Share
+                                            G�� Share
                                         </Text>
                                         {' '}at the bottom of your Safari screen
                                     </Text>

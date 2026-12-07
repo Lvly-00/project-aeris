@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams, useLocation, Navigate } from 'react-router-dom';
 import {
     Paper,
@@ -23,11 +23,10 @@ import { AUTH_MESSAGES } from '../utils/authErrors';
 import { validatePassword } from '../utils/password';
 import PasswordRequirements from '../components/PasswordRequirements';
 import NoCopyPasswordInput from '../components/NoCopyPasswordInput';
-
-const ORANGE = 'var(--mantine-color-orange-6)';
+import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../theme/formFieldStyles';
 
 /**
- * Step 3 of the forgot-password flow ΓÇö set a new password.
+ * Step 3 of the forgot-password flow G�� set a new password.
  * Standalone page shared by PWA & Desktop (`?app=` decides the return login).
  * Requires `state.email` (+ optional code) from VerificationCodePage.
  */
@@ -43,15 +42,6 @@ export default function ResetPasswordPage() {
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [successOpened, setSuccessOpened] = useState(false);
-
-    const labelStyles = {
-        label: {
-            color: ORANGE,
-            fontWeight: 600,
-            fontSize: rem(13),
-            marginBottom: rem(4),
-        },
-    };
 
     const form = useForm({
         initialValues: { password: '', confirmPassword: '' },
@@ -97,7 +87,7 @@ export default function ResetPasswordPage() {
     }, [successOpened, backToLogin]);
 
     if (!email || !code) {
-        // Direct access without completing steps 1ΓÇô2
+        // Direct access without completing steps 1G��2
         return <Navigate to={`/forgot-password?app=${app}`} replace />;
     }
 
@@ -144,10 +134,7 @@ export default function ResetPasswordPage() {
                             }
                             maxLength={128}
                             {...form.getInputProps('password')}
-                            styles={{
-                                input: { height: rem(50) },
-                                ...labelStyles,
-                            }}
+                            styles={formFieldStyles}
                         />
                         <Box mt="xs">
                             <PasswordRequirements password={form.values.password} />
@@ -166,10 +153,7 @@ export default function ResetPasswordPage() {
                         }
                         maxLength={128}
                         {...form.getInputProps('confirmPassword')}
-                        styles={{
-                            input: { height: rem(50) },
-                            ...labelStyles,
-                        }}
+                        styles={formFieldStyles}
                     />
 
                     {error && (
@@ -322,11 +306,11 @@ export default function ResetPasswordPage() {
 
                     <Group grow gap="sm" mt="xl" w="100%" wrap="nowrap">
                         <Button
-                            h={48}
+                            h={FIELD_BUTTON_HEIGHT}
+                            fz={FIELD_BUTTON_FONT_SIZE}
                             radius="md"
                             color="orange"
                             fw={700}
-                            style={{ fontSize: rem(16) }}
                             onClick={backToLogin}
                         >
                             Continue

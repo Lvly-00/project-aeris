@@ -8,19 +8,11 @@ import { Envelope, Edit, Lock, ShieldAlt, User,  UserPlus, X } from '@boxicons/r
 import PasswordRequirements from '../../../shared/components/PasswordRequirements';
 import NoCopyPasswordInput from '../../../shared/components/NoCopyPasswordInput';
 import { validatePassword } from '../../../shared/utils/password';
+import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../../../shared/theme/formFieldStyles';
 
 const ORANGE = '#FF6B00';
 const SUBMIT = '#FF5722';
 const DIMMED = 'var(--mantine-color-dimmed)';
-
-const labelStyles = {
-  label: {
-    color: 'var(--mantine-color-orange-6)',
-    fontWeight: 600 as const,
-    fontSize: '13px',
-    marginBottom: '4px',
-  },
-};
 
 interface UserFormModalProps {
     opened: boolean;
@@ -123,7 +115,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                         )}
                     </Box>
                     <Stack gap={2} style={{ flex: 1, minWidth: 0 }}>
-                        <Title order={3} fw={700}>{isView ? 'View User Account' : isEdit ? 'Edit User Account' : 'Create New User'}</Title>
+                        <Title order={3} fw={700}>{isView ? 'View User Account' : isEdit ? 'Edit User Account' : 'Add New User'}</Title>
                         <Text c="dimmed" fz="sm" fw={400} style={{ maxWidth: 300, lineHeight: 1.4 }}>
                             {isView
                                 ? 'Review the account details and role assignment.'
@@ -153,7 +145,10 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                 size="md"
                                 readOnly={isView}
                                 leftSection={<User width={18} height={18} color={DIMMED} />}
-                                styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+                                styles={{
+                                    ...formFieldStyles,
+                                    input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+                                }}
                             />
                             <TextInput
                                 label="Last Name"
@@ -165,7 +160,10 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                 size="md"
                                 readOnly={isView}
                                 leftSection={<User width={18} height={18} color={DIMMED} />}
-                                styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+                                styles={{
+                                    ...formFieldStyles,
+                                    input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+                                }}
                             />
                         </Group>
 
@@ -179,7 +177,10 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                             size="md"
                             readOnly={isView}
                             leftSection={<Envelope width={18} height={18} color={DIMMED} />}
-                            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+                            styles={{
+                                    ...formFieldStyles,
+                                    input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+                                }}
                         />
 
                         {!isEdit && !isView && (
@@ -194,7 +195,10 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                         radius="md"
                                         size="md"
                                         leftSection={<Lock width={18} height={18} color={DIMMED} />}
-                                        styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+                                        styles={{
+                                    ...formFieldStyles,
+                                    input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+                                }}
                                     />
                                     <Box>
                                         <PasswordRequirements password={form.values.password} />
@@ -209,7 +213,10 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                     radius="md"
                                     size="md"
                                     leftSection={<Lock width={18} height={18} color={DIMMED} />}
-                                    styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+                                    styles={{
+                                    ...formFieldStyles,
+                                    input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+                                }}
                                 />
                             </Group>
                         )}
@@ -224,7 +231,10 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                             size="md"
                             disabled={isView}
                             leftSection={<ShieldAlt width={18} height={18} color={DIMMED} />}
-                            styles={{ input: { border: '1.5px solid var(--mantine-color-default-border)' }, ...labelStyles }}
+                            styles={{
+                                    ...formFieldStyles,
+                                    input: { ...formFieldStyles.input, border: '1.5px solid var(--mantine-color-default-border)' },
+                                }}
                         />
 
                         {/* Footer Actions */}
@@ -240,7 +250,8 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                     fullWidth
                                     color="orange"
                                     size="md"
-                                    h={48}
+                                    h={FIELD_BUTTON_HEIGHT}
+                                    fz={FIELD_BUTTON_FONT_SIZE}
                                     radius="md"
                                     fw={700}
                                     onClick={onEdit}
@@ -261,7 +272,8 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                         variant="default"
                                         color="gray"
                                         size="md"
-                                        h={48}
+                                        h={FIELD_BUTTON_HEIGHT}
+                                        fz={FIELD_BUTTON_FONT_SIZE}
                                         radius="md"
                                         fw={600}
                                         onClick={onClose}
@@ -271,13 +283,14 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                     <Button
                                         color="orange"
                                         size="md"
-                                        h={48}
+                                        h={FIELD_BUTTON_HEIGHT}
+                                        fz={FIELD_BUTTON_FONT_SIZE}
                                         radius="md"
                                         fw={700}
                                         type="submit"
                                         loading={loading}
                                     >
-                                        {isEdit ? 'Update Changes' : 'Create Account'}
+                                        {isEdit ? 'Update' : 'Save'}
                                     </Button>
                                 </Group>
                             </Box>

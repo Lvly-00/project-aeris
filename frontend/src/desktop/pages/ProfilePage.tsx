@@ -493,6 +493,7 @@ export default function ProfilePage() {
       <ChangePasswordModal
         opened={passwordOpened}
         onClose={() => setPasswordOpened(false)}
+        scrollable={false}
       />
 
       <ChangeEmailModal

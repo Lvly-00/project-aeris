@@ -1,4 +1,4 @@
-﻿import { useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useSearchParams, useLocation } from 'react-router-dom';
 import {
     Paper,
@@ -22,8 +22,7 @@ import type { VerificationTimings } from '../types';
 import { getVerificationTimings } from '../components/verification/verificationMeta';
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import SuccessModal from '../components/status/SuccessModal';
-
-const ORANGE = 'var(--mantine-color-orange-6)';
+import { formFieldStyles } from '../theme/formFieldStyles';
 
 /**
  * Step 1 of the forgot-password flow (FR-LG-003 / NFR-LG-003).
@@ -42,15 +41,6 @@ export default function ForgotPasswordPage() {
     const [successOpened, setSuccessOpened] = useState(false);
     const [sentEmail, setSentEmail] = useState('');
     const [codeTimings, setCodeTimings] = useState<VerificationTimings | null>(null);
-
-    const labelStyles = {
-        label: {
-            color: ORANGE,
-            fontWeight: 600,
-            fontSize: rem(13),
-            marginBottom: rem(4),
-        },
-    };
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -145,9 +135,8 @@ export default function ForgotPasswordPage() {
                         {...form.getInputProps('email')}
                         leftSection={<Envelope width={17} height={17} color="var(--mantine-color-dimmed)" />}
                         styles={{
+                            ...formFieldStyles,
                             root: { width: '100%' },
-                            input: { height: rem(50) },
-                            ...labelStyles,
                         }}
                     />
 

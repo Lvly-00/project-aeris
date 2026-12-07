@@ -3,6 +3,7 @@ import { Box, Button, Group, Modal, Stack, Text, ThemeIcon, rem } from '@mantine
 import { Check, Envelope } from '@boxicons/react';
 
 import type { VerificationTimings } from '../types';
+import { FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../theme/formFieldStyles';
 import { VerificationCodeForm } from './verification/VerificationCodeForm';
 import { VerificationCodeSending } from './verification/VerificationCodeSending';
 import { VerificationCodeSuccess } from './verification/VerificationCodeSuccess';
@@ -375,7 +376,8 @@ export default function VerificationCodeModal({
           {!verified && (
             <Button
               variant="default"
-              h={48}
+              h={FIELD_BUTTON_HEIGHT}
+              fz={FIELD_BUTTON_FONT_SIZE}
               radius="md"
               fw={600}
               onClick={handleClose}
@@ -384,7 +386,6 @@ export default function VerificationCodeModal({
                 root: {
                   borderColor: 'var(--mantine-color-default-border)',
                   color: 'var(--mantine-color-text)',
-                  fontSize: rem(15),
                 },
               }}
             >
@@ -393,11 +394,11 @@ export default function VerificationCodeModal({
           )}
 
           <Button
-            h={48}
+            h={FIELD_BUTTON_HEIGHT}
+            fz={FIELD_BUTTON_FONT_SIZE}
             radius="md"
             color="orange"
             fw={700}
-            style={{ fontSize: rem(16) }}
             loading={loading || continuing}
             disabled={continuing || (!verified && (sending || countdown <= 0 || code.length < 6))}
             onClick={verified ? finishVerification : handleVerify}
