@@ -10,7 +10,7 @@ import { AdminVerificationModal } from './AdminVerificationModal';
 import { LogoutConfirmModal } from '../../../shared/components/profile/LogoutConfirmModal';
 import {
   Avatar, Box, Group, Menu, Text, UnstyledButton, Badge,
-  useMantineColorScheme, useComputedColorScheme, Container
+  useMantineColorScheme, useComputedColorScheme, Container, rem
 } from '@mantine/core';
 
 const SUDO_PROTECTED_PATHS = ['/desktop/profile', '/desktop/settings', '/desktop/accounts', '/desktop/audit'];
@@ -234,7 +234,7 @@ export default function DesktopLayout() {
                           textDecoration: 'none',
                           color: isActive ? 'var(--mantine-color-orange-filled)' : 'var(--mantine-color-dimmed)',
                           fontWeight: 600,
-                          fontSize: 16,
+                          fontSize: rem(16),
                           display: 'block',
                           padding: '5px 0',
                           whiteSpace: 'nowrap'
@@ -277,7 +277,7 @@ export default function DesktopLayout() {
                         {user?.first_name?.[0]}
                       </Avatar>
                       <Box visibleFrom="xs">
-                        <Text fz={16} fw={700} lh={1.2} style={{ color: 'var(--mantine-color-text)' }}>
+                        <Text fz="md" fw={700} lh={1.2} style={{ color: 'var(--mantine-color-text)' }}>
                           {user?.full_name || "User Name"}
                         </Text>
                         <Badge

@@ -266,10 +266,10 @@ export default function SettingsPage() {
             <ChevronLeft width={32} height={32} strokeWidth={2.5} color="var(--mantine-color-dimmed)" />
           </Box>
           <Stack gap={0}>
-            <Title order={2} style={{ fontSize: rem(22), fontWeight: 700, letterSpacing: '-0.5px' }}>
+            <Title order={2} fw={700} style={{ letterSpacing: '-0.5px' }}>
               SETTINGS
             </Title>
-            <Text size="sm" c="dimmed" fw={500}>
+            <Text fz="md" c="dimmed" fw={500}>
               Manage system configuration and contacts.
             </Text>
           </Stack>
