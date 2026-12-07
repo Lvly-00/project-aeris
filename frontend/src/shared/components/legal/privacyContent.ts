@@ -1,8 +1,6 @@
 /** Privacy Policy copy shown in the legal modal. */
 
-export const INTRO = `Effective Date: August 30, 2026
-
-AERIS (AI-Assisted Emergency Response and Incident Surveillance System) is a public-safety monitoring system developed to assist Barangay Sampaloc, Apalit, Pampanga, in monitoring and managing selected incidents through authorized CCTV cameras and AI-assisted analysis.
+export const INTRO = `AERIS (AI-Assisted Emergency Response and Incident Surveillance System) is a public-safety monitoring system developed to assist Barangay Sampaloc, Apalit, Pampanga, in monitoring and managing selected incidents through authorized CCTV cameras and AI-assisted analysis.
 
 This Privacy Policy explains how AERIS collects, uses, stores, and protects information processed through the system. It also establishes the responsibilities of authorized users in handling CCTV footage, incident records, and other information that may contain personal data.`;
 

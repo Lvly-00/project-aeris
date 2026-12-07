@@ -16,8 +16,7 @@ import ChangeEmailModal from '../../shared/components/profile/ChangeEmailModal';
 import ProfilePictureReviewModal from '../../shared/components/profile/ProfilePictureReviewModal';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 import NotificationPermissionModal from '../../shared/components/NotificationPermissionModal';
-import TermsAndConditionsModal from '../../shared/components/TermsAndConditionsModal';
-import PrivacyPolicyModal from '../../shared/components/PrivacyPolicyModal';
+
 
 const ORANGE = '#FF6B00';
 
@@ -38,8 +37,7 @@ export default function ProfilePage() {
   const [twoFAIntent, setTwoFAIntent] = useState<'enable' | 'disable'>('enable');
   const [notifConsentOpened, setNotifConsentOpened] = useState(false);
   const [notifConfirming, setNotifConfirming] = useState(false);
-  const [termsOpened, setTermsOpened] = useState(false);
-  const [privacyOpened, setPrivacyOpened] = useState(false);
+
   const [revealEmail, setRevealEmail] = useState(false);
 
   useEffect(() => { fetchProfile(); }, []);
@@ -271,31 +269,6 @@ export default function ProfilePage() {
                 {userData.first_name} {userData.last_name}
               </Title>
               <Text c="dimmed" fz="sm" fw={600}>{userData.role}</Text>
-
-              <Divider w="100%" my="xl" />
-
-              <Button
-                variant="subtle"
-                color="gray"
-                size="sm"
-                fw={600}
-                w="100%"
-                onClick={() =>   setTermsOpened(true)}
-                styles={{ label: { justifyContent: 'flex-start' } }}
-              >
-                Terms of Use
-              </Button>
-              <Button
-                variant="subtle"
-                color="gray"
-                size="sm"
-                fw={600}
-                w="100%"
-                onClick={() => setPrivacyOpened(true)}
-                styles={{ label: { justifyContent: 'flex-start' } }}
-              >
-                Privacy Policy
-              </Button>
             </Stack>
           </Paper>
         </Grid.Col>
@@ -525,8 +498,7 @@ export default function ProfilePage() {
         confirming={notifConfirming}
       />
 
-      <TermsAndConditionsModal opened={termsOpened} onClose={() => setTermsOpened(false)} />
-      <PrivacyPolicyModal opened={privacyOpened} onClose={() => setPrivacyOpened(false)} />
+
 
       <ProfilePictureReviewModal
         opened={pictureReviewOpened}

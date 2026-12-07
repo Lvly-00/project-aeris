@@ -24,17 +24,31 @@ import { ContactsPanel } from '../components/Settings/ContactsPanel';
 import { AddContactModal } from '../components/Settings/AddContactModal';
 import { EditContactModal } from '../components/Settings/EditContactModal';
 import { SingleDeleteContactModal, BulkDeleteContactsModal } from '../components/Settings/ContactDeleteModals';
+import { TermsPanel } from '../components/Settings/TermsPanel';
+import { PrivacyPanel } from '../components/Settings/PrivacyPanel';
 import type { Contact } from '../components/Settings/contactTypes';
 
 const CONTACTS_PER_PAGE = 10;
 
+// Desktop navbar height (sticky at titlebar offset).
+const NAV_HEIGHT = 80;
+// Settings page header height (sticky just below the navbar).
+const PAGE_HEADER_HEIGHT = 72;
+// Sidebar sticks below both.
+const SIDEBAR_TOP = `calc(var(--aeris-titlebar-height, 0px) + ${NAV_HEIGHT}px + ${PAGE_HEADER_HEIGHT}px + 24px)`;
+
 export default function SettingsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const [activeTab, setActiveTab] = useState(() => {
+  const VALID_TABS = ['ai', 'contacts', 'terms', 'privacy'] as const;
+  type SettingsTab = typeof VALID_TABS[number];
+
+  const [activeTab, setActiveTab] = useState<SettingsTab>(() => {
     const tab = searchParams.get('tab');
     if (tab === 'system') return 'contacts';
     if (tab === 'about') return 'ai';
-    return tab || 'ai';
+    return (VALID_TABS as readonly string[]).includes(tab ?? '')
+      ? (tab as SettingsTab)
+      : 'ai';
   });
 
   // ── AI config state ───────────────────────────────────────────────────────
@@ -182,7 +196,8 @@ export default function SettingsPage() {
   useEffect(() => {
     const tab = searchParams.get('tab');
     if (tab === 'system') setActiveTab('contacts');
-    else if (tab && ['ai', 'contacts'].includes(tab)) setActiveTab(tab);
+    else if (tab && (VALID_TABS as readonly string[]).includes(tab))
+      setActiveTab(tab as SettingsTab);
   }, [searchParams]);
 
   // ── Loading skeleton ──────────────────────────────────────────────────────
@@ -240,9 +255,18 @@ export default function SettingsPage() {
   });
 
   return (
-    <Container size="xl" py="xl" style={{ backgroundColor: 'var(--mantine-color-body)', minHeight: '100vh' }}>
-      {/* Page header */}
-      <Box mb="xl">
+    <Container size="xl" pb="xl" style={{ backgroundColor: 'var(--mantine-color-body)', minHeight: '100vh' }}>
+      {/* Page header — sticks flush below the navbar */}
+      <Box
+        py="md"
+        style={{
+          position: 'sticky',
+          top: `calc(var(--aeris-titlebar-height, 0px) + ${NAV_HEIGHT}px)`,
+          zIndex: 40,
+          backgroundColor: 'var(--mantine-color-body)',
+
+        }}
+      >
         <Group gap="xs" align="center">
           <Box
             component="button"
@@ -268,28 +292,33 @@ export default function SettingsPage() {
       <Tabs
         value={activeTab}
         onChange={(v) => {
-          setActiveTab(v || 'ai');
-          setSearchParams({ tab: v || 'ai' }, { replace: true });
+          const next = (v as SettingsTab) || 'ai';
+          setActiveTab(next);
+          setSearchParams({ tab: next }, { replace: true });
         }}
         variant="unstyled"
       >
-        <Grid gutter={30}>
+        <Grid gutter={30} pt="xl">
           {/* Sidebar */}
           <Grid.Col span={{ base: 12, md: 3 }}>
             <Paper
               withBorder
               radius={15}
               p={30}
-              style={{ height: rem(180), position: 'sticky', top: rem(24) }}
+              style={{ position: 'sticky', top: SIDEBAR_TOP }}
             >
               <Stack gap="xs">
                 <Text size="xs" c="dimmed" fw={700} tt="uppercase" mb="xs">Settings Menu</Text>
-                {(['ai', 'contacts'] as const).map((tab) => (
+
+                {([
+                  { tab: 'ai', label: 'AI Configuration' },
+                  { tab: 'contacts', label: 'Contacts' },
+                ] as const).map(({ tab, label }) => (
                   <Button
                     key={tab}
                     variant={activeTab === tab ? 'light' : 'subtle'}
                     color={activeTab === tab ? 'orange' : 'gray'}
-                    size="sm"
+                    size="md"
                     fw={600}
                     w="100%"
                     onClick={() => {
@@ -298,7 +327,30 @@ export default function SettingsPage() {
                     }}
                     styles={{ label: { justifyContent: 'flex-start' } }}
                   >
-                    {tab === 'ai' ? 'AI Configuration' : 'Contacts'}
+                    {label}
+                  </Button>
+                ))}
+
+                <Text size="xs" c="dimmed" fw={700} tt="uppercase" mt="md" mb="xs">Legal</Text>
+
+                {([
+                  { tab: 'terms', label: 'Terms of Use' },
+                  { tab: 'privacy', label: 'Privacy Policy' },
+                ] as const).map(({ tab, label }) => (
+                  <Button
+                    key={tab}
+                    variant={activeTab === tab ? 'light' : 'subtle'}
+                    color={activeTab === tab ? 'orange' : 'gray'}
+                    size="md"
+                    fw={600}
+                    w="100%"
+                    onClick={() => {
+                      setActiveTab(tab);
+                      setSearchParams({ tab }, { replace: true });
+                    }}
+                    styles={{ label: { justifyContent: 'flex-start' } }}
+                  >
+                    {label}
                   </Button>
                 ))}
               </Stack>
@@ -338,6 +390,14 @@ export default function SettingsPage() {
                 onDeleteClick={setContactToDelete}
                 onBulkDeleteClick={() => setBulkDeleteOpened(true)}
               />
+            </Tabs.Panel>
+
+            <Tabs.Panel value="terms">
+              <TermsPanel />
+            </Tabs.Panel>
+
+            <Tabs.Panel value="privacy">
+              <PrivacyPanel />
             </Tabs.Panel>
           </Grid.Col>
         </Grid>

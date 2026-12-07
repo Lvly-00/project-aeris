@@ -1,8 +1,6 @@
 /** Terms of Use copy shown in the legal modal. */
 
-export const INTRO = `Effective Date: August 30, 2026
-
-These Terms of Use govern access to and use of AERIS (AI-Assisted Barangay CCTV Incident Detection and Decision Support System), a system developed to assist authorized personnel of Barangay Sampaloc, Apalit, Pampanga, in monitoring designated CCTV feeds, identifying potential public-safety incidents, managing incident records, and supporting incident-response decisions.
+export const INTRO = `These Terms of Use govern access to and use of AERIS (AI-Assisted Barangay CCTV Incident Detection and Decision Support System), a system developed to assist authorized personnel of Barangay Sampaloc, Apalit, Pampanga, in monitoring designated CCTV feeds, identifying potential public-safety incidents, managing incident records, and supporting incident-response decisions.
 
 By accessing or using AERIS, users agree to comply with these Terms of Use and the applicable policies governing the system. Access is limited to individuals authorized by the appropriate barangay authority.`;
 
