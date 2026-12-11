@@ -142,7 +142,7 @@ export function CameraToolbar({
                   leftSection={<Trash width={14} height={14} />}
                   onClick={onStartSelect}
                 >
-                  Delete Camera
+                  Delete Cameras
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>

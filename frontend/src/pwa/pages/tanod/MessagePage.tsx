@@ -146,12 +146,14 @@ export default function MessagesPage() {
             />
 
             <Group gap="xs" wrap="nowrap">
-              <Button variant="subtle" color="gray" onClick={exitSelectMode}>
+              <Button variant="subtle" color="gray" radius="md" h={40} onClick={exitSelectMode}>
                 Cancel
               </Button>
 
               <Button
                 color="red"
+                radius="md"
+                h={40}
                 leftSection={<Trash width={16} height={16} />}
                 disabled={selectedIds.length === 0}
                 onClick={() => setDeleteOpened(true)}

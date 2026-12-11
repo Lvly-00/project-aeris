@@ -4,7 +4,7 @@ import { StatCard } from '../../components/Dashboard/StatCard';
 import { Banner } from '../../components/Dashboard/Banner';
 import { ConfidenceIndex } from '../../components/Dashboard/ConfidenceIndex';
 import { IncidentSummary } from '../../components/Dashboard/IncidentSummary';
-import { SimpleGrid, Container, Stack, Alert } from '@mantine/core';
+import { SimpleGrid, Container, Stack, Alert, Box } from '@mantine/core';
 
 import { useAuth } from '../../../shared/hooks/useAuth';
 import { incidentsAPI } from '../../../shared/services/api';
@@ -85,7 +85,9 @@ export default function DashboardPage() {
         {/* Bottom charts stacking on mobile */}
         <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md">
           {/* <ConfidenceIndex verdicts={stats?.verdicts} loading={isLoading} /> */}
-          <IncidentSummary byType={stats?.by_type ?? []} loading={isLoading} />
+          <Box style={{ gridColumn: '1 / -1', justifySelf: 'center', width: '100%', maxWidth: 460 }}>
+            <IncidentSummary byType={stats?.by_type ?? []} loading={isLoading} />
+          </Box>
         </SimpleGrid>
       </Stack>
     </Container>

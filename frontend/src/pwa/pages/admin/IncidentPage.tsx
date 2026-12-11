@@ -240,6 +240,8 @@ export default function IncidentsPage() {
               <Button
                 variant="subtle"
                 color="gray"
+                radius="md"
+                h={40}
                 onClick={exitSelectMode}
               >
                 Cancel
@@ -247,6 +249,8 @@ export default function IncidentsPage() {
 
               <Button
                 color="red"
+                radius="md"
+                h={40}
                 leftSection={<Trash  width={ 16 } height={ 16 } />}
                 disabled={selectedIds.length === 0}
                 onClick={() => setDeleteSelectedModal(true)}
