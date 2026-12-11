@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Box, Group, ActionIcon, Text, UnstyledButton } from '@mantine/core';
+import { Box, Group, Text, UnstyledButton } from '@mantine/core';
 import { ChevronLeft, ChevronRight, FullscreenExit } from '@boxicons/react';
 import { CameraGrid } from './CameraGrid';
 import type { IncidentDetectedData } from './DetectionOverlay';
@@ -140,55 +140,55 @@ export function FullscreenGridWall({
         </>
       )}
 
-      {/* Prev — only visible while hovering the left edge */}
-      <Box
-        style={{
-          position: 'absolute',
-          left: 16,
-          top: 0,
-          bottom: 0,
-          display: 'flex',
-          alignItems: 'center',
-          zIndex: 60,
-          pointerEvents: 'none',
-        }}
-      >
-        <ActionIcon
-          size={48}
-          radius="xl"
-          style={arrowStyle('left')}
-          disabled={page === 0}
-          aria-label="Previous cameras"
+      {/* Prev — full-height strip, visible while hovering the left edge */}
+      {page > 0 && (
+        <Box
+          component="button"
           onClick={() => setPage((p) => Math.max(0, p - 1))}
+          aria-label="Previous cameras"
+          style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            bottom: 0,
+            width: 72,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 60,
+            border: 'none',
+            cursor: 'pointer',
+            ...arrowStyle('left'),
+          }}
         >
-          <ChevronLeft width={28} height={28} />
-        </ActionIcon>
-      </Box>
+          <ChevronLeft width={32} height={32} />
+        </Box>
+      )}
 
-      {/* Next — only visible while hovering the right edge */}
-      <Box
-        style={{
-          position: 'absolute',
-          right: 16,
-          top: 0,
-          bottom: 0,
-          display: 'flex',
-          alignItems: 'center',
-          zIndex: 60,
-          pointerEvents: 'none',
-        }}
-      >
-        <ActionIcon
-          size={48}
-          radius="xl"
-          style={arrowStyle('right')}
-          disabled={page >= totalPages - 1}
-          aria-label="Next cameras"
+      {/* Next — full-height strip, visible while hovering the right edge */}
+      {page < totalPages - 1 && (
+        <Box
+          component="button"
           onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+          aria-label="Next cameras"
+          style={{
+            position: 'absolute',
+            right: 0,
+            top: 0,
+            bottom: 0,
+            width: 72,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 60,
+            border: 'none',
+            cursor: 'pointer',
+            ...arrowStyle('right'),
+          }}
         >
-          <ChevronRight width={28} height={28} />
-        </ActionIcon>
-      </Box>
+          <ChevronRight width={32} height={32} />
+        </Box>
+      )}
 
       {/* Page indicator */}
       <Group

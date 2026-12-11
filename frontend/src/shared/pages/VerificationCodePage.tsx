@@ -133,7 +133,9 @@ export default function VerificationCodePage() {
     setLoading(true);
     try {
       await authAPI.verifyPasswordResetCode(email, code);
-      navigate(`/reset-password?app=${app}`, { state: { email, code } });
+      navigate(`/reset-password?app=${app}`, {
+        state: { email, code, verification: timings },
+      });
     } catch (err: any) {
       const remaining = err?.response?.data?.attempts_remaining;
       if (typeof remaining === 'number') {
@@ -227,6 +229,7 @@ export default function VerificationCodePage() {
           onResend={handleResend}
           resendable
           attemptsRemaining={attemptsRemaining}
+          showCountdown={false}
         />
       </Box>
 

@@ -24,6 +24,9 @@ import { validatePassword } from '../utils/password';
 import PasswordRequirements from '../components/PasswordRequirements';
 import NoCopyPasswordInput from '../components/NoCopyPasswordInput';
 import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '../theme/formFieldStyles';
+import type { VerificationTimings } from '../types';
+import { useVerificationTimers } from '../components/verification/useVerificationTimers';
+import { VERIFICATION_CODE_EXPIRED_MESSAGE } from '../components/verification/verificationMeta';
 
 /**
  * Step 3 of the forgot-password flow G�� set a new password.
@@ -35,13 +38,22 @@ export default function ResetPasswordPage() {
     const [searchParams] = useSearchParams();
     const location = useLocation();
     const app = searchParams.get('app') === 'pwa' ? 'pwa' : 'desktop';
-    const state = (location.state ?? {}) as { email?: string; code?: string };
+    const state = (location.state ?? {}) as {
+        email?: string;
+        code?: string;
+        verification?: VerificationTimings | null;
+    };
     const email = state.email ?? '';
     const code = state.code ?? '';
 
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
     const [successOpened, setSuccessOpened] = useState(false);
+    const [timings, setTimings] = useState<VerificationTimings | null>(
+        state.verification ?? null
+    );
+    const { countdown } = useVerificationTimers(true, timings, setTimings);
+    const expired = timings !== null && countdown <= 0;
 
     const form = useForm({
         initialValues: { password: '', confirmPassword: '' },
@@ -53,6 +65,10 @@ export default function ResetPasswordPage() {
     });
 
     const handleSubmit = async (values: { password: string; confirmPassword: string }) => {
+        if (expired) {
+            setError(VERIFICATION_CODE_EXPIRED_MESSAGE);
+            return;
+        }
         setLoading(true);
         setError('');
         form.clearErrors();
@@ -94,75 +110,98 @@ export default function ResetPasswordPage() {
     const isPwa = app === 'pwa';
 
     const cardContent = (
-        <Stack align="center" gap="md" justify="center">
-            {/* Header Icon */}
-            <Box
-                bg="var(--mantine-color-orange-light)"
-                style={{
-                    borderRadius: '50%',
-                    width: isPwa ? rem(72) : rem(86),
-                    height: isPwa ? rem(72) : rem(86),
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                }}
-            >
-                <Key width={isPwa ? 32 : 38} height={isPwa ? 32 : 38} color="var(--mantine-color-orange-6)" strokeWidth={2} />
-            </Box>
+        <Stack align="center" gap="md" h="100%" justify="space-between">
+            <Stack align="center" gap="md" w="100%">
+                {/* Header Icon */}
+                <Box
+                    bg="var(--mantine-color-orange-light)"
+                    style={{
+                        borderRadius: '50%',
+                        width: isPwa ? rem(72) : rem(86),
+                        height: isPwa ? rem(72) : rem(86),
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                    }}
+                >
+                    <Key width={isPwa ? 32 : 38} height={isPwa ? 32 : 38} color="var(--mantine-color-orange-6)" strokeWidth={2} />
+                </Box>
 
-            <Title order={3} fw={700} ta="center">
-                Reset your Password
-            </Title>
+                <Title order={3} fw={700} ta="center">
+                    Reset your Password
+                </Title>
 
-            <Text ta="center" c="dimmed" fz="sm" px={20}>
-                Enter your new password and confirm it to reset your password.
-            </Text>
+                <Text ta="center" c="dimmed" fz="sm" px={20}>
+                    Enter your new password and confirm it to reset your password.
+                </Text>
 
-
-            <form style={{ width: '100%' }} onSubmit={form.onSubmit(handleSubmit)}>
-                <Stack gap="md">
-                    <Box>
-                        <NoCopyPasswordInput
-                            label="New Password"
-                            placeholder="Enter new password"
-                            size="md"
-                            radius="md"
-                            withAsterisk
-                            leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
-                            visibilityToggleIcon={({ reveal }) =>
-                                reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
+                {expired && (
+                    <Text ta="center" fz="sm" fw={600} c="var(--mantine-color-red-6)">
+                        Code expired.{' '}
+                        <Anchor
+                            component="button"
+                            type="button"
+                            fz="sm"
+                            fw={600}
+                            onClick={() =>
+                                navigate(`/forgot-password?app=${app}`, { replace: true })
                             }
-                            maxLength={128}
-                            {...form.getInputProps('password')}
-                            styles={formFieldStyles}
-                        />
-                        <Box mt="xs">
-                            <PasswordRequirements password={form.values.password} />
-                        </Box>
+                        >
+                            Request a new code
+                        </Anchor>
+                    </Text>
+                )}
+            </Stack>
+
+
+            <form style={{ width: '100%', flex: 1, display: 'flex', minHeight: 0 }} onSubmit={form.onSubmit(handleSubmit)}>
+                <Stack gap="md" w="100%" justify="space-between" style={{ minHeight: 0 }}>
+                    <Box style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                        <Stack gap="md">
+                            <Box>
+                                <NoCopyPasswordInput
+                                    label="New Password"
+                                    placeholder="Enter new password"
+                                    size="md"
+                                    radius="md"
+                                    withAsterisk
+                                    leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
+                                    visibilityToggleIcon={({ reveal }) =>
+                                        reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
+                                    }
+                                    maxLength={128}
+                                    {...form.getInputProps('password')}
+                                    styles={formFieldStyles}
+                                />
+                                <Box mt="xs">
+                                    <PasswordRequirements password={form.values.password} />
+                                </Box>
+                            </Box>
+
+                            <NoCopyPasswordInput
+                                label="Confirm Password"
+                                placeholder="Confirm new password"
+                                size="md"
+                                radius="md"
+                                withAsterisk
+                                leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
+                                visibilityToggleIcon={({ reveal }) =>
+                                    reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
+                                }
+                                maxLength={128}
+                                {...form.getInputProps('confirmPassword')}
+                                styles={formFieldStyles}
+                            />
+
+                            {error && (
+                                <Alert icon={<InfoCircle width={16} height={16} />} color="red" variant="light" radius="md">
+                                    {error}
+                                </Alert>
+                            )}
+                        </Stack>
                     </Box>
 
-                    <NoCopyPasswordInput
-                        label="Confirm Password"
-                        placeholder="Confirm new password"
-                        size="md"
-                        radius="md"
-                        withAsterisk
-                        leftSection={<Lock width={17} height={17} color="var(--mantine-color-dimmed)" />}
-                        visibilityToggleIcon={({ reveal }) =>
-                            reveal ? <EyeSlash width={18} height={18} /> : <Eye width={18} height={18} />
-                        }
-                        maxLength={128}
-                        {...form.getInputProps('confirmPassword')}
-                        styles={formFieldStyles}
-                    />
-
-                    {error && (
-                        <Alert icon={<InfoCircle width={16} height={16} />} color="red" variant="light" radius="md">
-                            {error}
-                        </Alert>
-                    )}
-
-                    <Group grow gap="sm" mt="md" w="100%">
+                    <Group grow gap="sm" mt="md" w="100%" style={{ flexShrink: 0 }}>
                         <Button
                             variant="default"
                             h={54}
@@ -179,6 +218,7 @@ export default function ResetPasswordPage() {
                             radius="md"
                             color="orange"
                             loading={loading}
+                            disabled={expired}
                             style={{ fontSize: rem(16), fontWeight: 700 }}
                         >
                             Reset Password
@@ -228,7 +268,7 @@ export default function ResetPasswordPage() {
                         <Stack align="center" gap="xs" pt="sm" style={{ flex: 1, width: '100%', maxWidth: rem(480) }}>
 
                             <Center style={{ flex: 1, width: '100%', minHeight: 0 }}>
-                                <Box w="100%">{cardContent}</Box>
+                                <Box w="100%" h="100%">{cardContent}</Box>
                             </Center>
                         </Stack>
                     </Paper>

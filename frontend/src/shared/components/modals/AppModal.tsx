@@ -73,6 +73,7 @@ export function AppModal({
       <Modal.Content
         role="dialog"
         aria-label={label}
+        radius={MODAL_RADIUS}
         /* `style` here is forwarded to the full-screen inner wrapper as well,
            which would paint it over the overlay — so the sheet is styled
            through `styles.content` only. */

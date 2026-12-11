@@ -208,16 +208,16 @@ export function CameraGrid({
               {resolutionLabel(focusedStats) ?? '—'}
             </Text>
             {onEdit && (
-              <ActionIcon color="white" variant="transparent" aria-label="Edit camera" onClick={() => onEdit(cam)}>
+              <ActionIcon size={40} color="white" variant="transparent" aria-label="Edit camera" onClick={() => onEdit(cam)}>
                 <Pencil width={20} height={20} />
               </ActionIcon>
             )}
             {onDelete && (
-              <ActionIcon color="red" variant="transparent" aria-label="Delete camera" onClick={() => onDelete(cam.id)}>
+              <ActionIcon size={40} color="red" variant="transparent" aria-label="Delete camera" onClick={() => onDelete(cam.id)}>
                 <Trash width={20} height={20} />
               </ActionIcon>
             )}
-            <ActionIcon color="white" variant="transparent" aria-label="Exit fullscreen" onClick={clearFocus}>
+            <ActionIcon size={40} color="white" variant="transparent" aria-label="Exit fullscreen" onClick={clearFocus}>
               <FullscreenExit width={20} height={20} />
             </ActionIcon>
 </Group>

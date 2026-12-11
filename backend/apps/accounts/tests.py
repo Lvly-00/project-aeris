@@ -146,9 +146,9 @@ class VerificationTimingTests(APITestCase):
     def setUp(self):
         cache.clear()
 
-    def assertTimingFields(self, data):
+    def assertTimingFields(self, data, expiry_range=(290, 300)):
         for field, minimum, maximum in (
-            ("expires_at", 290, 300),
+            ("expires_at", *expiry_range),
             ("resend_available_at", 50, 55),
         ):
             self.assertIn(field, data)
@@ -174,8 +174,8 @@ class VerificationTimingTests(APITestCase):
         self.assertEqual(unknown.status_code, status.HTTP_200_OK)
         self.assertEqual(set(known.data), set(unknown.data))
         self.assertEqual(known.data["detail"], unknown.data["detail"])
-        self.assertTimingFields(known.data)
-        self.assertTimingFields(unknown.data)
+        self.assertTimingFields(known.data, expiry_range=(1790, 1800))
+        self.assertTimingFields(unknown.data, expiry_range=(1790, 1800))
 
     @patch(SEND_EMAIL, return_value=True)
     def test_login_2fa_returns_the_code_deadlines(self, _send_email):
@@ -288,6 +288,22 @@ class VerificationCodeMessageTests(APITestCase):
         self.issue_reset_code(expired=True)
 
         response = self.post_verify("123456")
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["detail"], VERIFICATION_CODE_EXPIRED_MESSAGE)
+
+    def test_expired_code_is_rejected_at_the_reset_step(self):
+        self.issue_reset_code(expired=True)
+
+        response = self.client.post(
+            "/api/accounts/password-reset/confirm/",
+            {
+                "email": self.user.email,
+                "code": "123456",
+                "password": "NewStrongPass1!",
+            },
+            format="json",
+        )
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data["detail"], VERIFICATION_CODE_EXPIRED_MESSAGE)

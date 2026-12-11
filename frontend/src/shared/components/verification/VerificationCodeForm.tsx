@@ -24,6 +24,8 @@ interface VerificationCodeFormProps {
   resendable: boolean;
   /** Tries left before the code is invalidated; supplied by the API. */
   attemptsRemaining?: number;
+  /** When false, hide the live countdown (expired messages still appear). */
+  showCountdown?: boolean;
 }
 
 /**
@@ -42,6 +44,7 @@ export function VerificationCodeForm({
   onResend,
   resendable,
   attemptsRemaining = MAX_VERIFICATION_ATTEMPTS,
+  showCountdown = true,
 }: VerificationCodeFormProps) {
   const { isDark, accent } = useModalAccent();
   const expired = countdown <= 0;
@@ -90,24 +93,26 @@ export function VerificationCodeForm({
         }}
       />
 
-      <Text fz={rem(13)} c="dimmed" ta="center" lh={1.45}>
-        {expired ? (
-          VERIFICATION_CODE_EXPIRED_MESSAGE
-        ) : (
-          <>
-            Code expires in{' '}
-            <Text
-              component="span"
-              fz={rem(13)}
-              fw={700}
-              c={timerColor}
-              style={{ fontVariantNumeric: 'tabular-nums' }}
-            >
-              {formatClock(countdown)}
-            </Text>
-          </>
-        )}
-      </Text>
+      {(showCountdown || expired) && (
+        <Text fz={rem(13)} c="dimmed" ta="center" lh={1.45}>
+          {expired ? (
+            VERIFICATION_CODE_EXPIRED_MESSAGE
+          ) : (
+            <>
+              Code expires in{' '}
+              <Text
+                component="span"
+                fz={rem(13)}
+                fw={700}
+                c={timerColor}
+                style={{ fontVariantNumeric: 'tabular-nums' }}
+              >
+                {formatClock(countdown)}
+              </Text>
+            </>
+          )}
+        </Text>
+      )}
 
       {/* <Text
         fz={rem(13)}

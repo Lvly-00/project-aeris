@@ -44,8 +44,8 @@ logger = logging.getLogger(__name__)
 
 # Server-side TTL for emailed verification codes. The UI counts down to the
 # stored `expires_at`, never to a local interval, so a throttled tab cannot
-# show a stale clock.
-PASSWORD_RESET_CODE_TTL_SECONDS = 300
+# show a stale clock. Password-reset codes stay valid for 30 minutes.
+PASSWORD_RESET_CODE_TTL_SECONDS = 1800
 # Same value used by `RESEND_COOLDOWN_SECONDS` on the frontend.
 VERIFICATION_RESEND_COOLDOWN_SECONDS = 55
 # Wrong-code attempts allowed before the code is invalidated.
