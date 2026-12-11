@@ -1,4 +1,3 @@
-
 import {
   Modal,
   Stack,
@@ -14,152 +13,9 @@ import {
 } from '@mantine/core';
 import { X, Trash } from '@boxicons/react';
 
-// ── Single camera delete confirm ────────────────────────────────────────────
+import { MODAL_BUTTON_HEIGHT } from '../../../shared/components/modals/modalTheme';
 
-interface SingleDeleteCameraModalProps {
-  camera: any;
-  onClose: () => void;
-  onConfirm: () => void;
-  loading: boolean;
-}
-
-export function SingleDeleteCameraModal({
-  camera,
-  onClose,
-  onConfirm,
-  loading,
-}: SingleDeleteCameraModalProps) {
-  const cameraName = camera?.name ?? `Camera ${camera?.id}`;
-
-  return (
-    <Modal
-      opened={camera !== null}
-      onClose={onClose}
-      centered
-      size="md"
-      withCloseButton={false}
-      padding={0}
-      radius="md"
-      zIndex={1100}
-      overlayProps={{
-        backgroundOpacity: 0.6,
-      }}
-      styles={{
-        content: {
-          overflow: 'hidden',
-        },
-        body: {
-          padding: 0,
-        },
-      }}
-    >
-      <Stack gap={0}>
-        {/* Close Button */}
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          size="lg"
-          onClick={onClose}
-          disabled={loading}
-          style={{
-            position: 'absolute',
-            top: 14,
-            right: 14,
-            zIndex: 2,
-          }}
-        >
-          <X size="sm" />
-        </ActionIcon>
-
-        {/* Header */}
-        <Stack align="center" gap={12} px={32} pt={30} pb={24}>
-          <ThemeIcon
-            size={72}
-            radius="50%"
-            variant="light"
-            color="red"
-            style={{
-              backgroundColor: 'var(--mantine-color-red-light)',
-            }}
-          >
-            <Trash
-              size="lg"
-              color="var(--mantine-color-red-6)"
-            />
-          </ThemeIcon>
-
-          <Stack align="center" gap={6}>
-            <Text
-              fw={700}
-              size="xl"
-              ta="center"
-              c="var(--mantine-color-text)"
-            >
-              Delete CCTV Camera
-            </Text>
-
-            <Text
-              size="sm"
-              c="dimmed"
-              ta="center"
-              maw={300}
-              lh={1.5}
-            >
-              Are you sure you want to delete{' '}
-              <Text span fw={600} c="var(--mantine-color-text)">
-                {cameraName}
-              </Text>
-              ? This action cannot be undone.
-            </Text>
-          </Stack>
-        </Stack>
-
-
-        {/* Footer */}
-        <Box px={32} pt={8} pb={28}>
-          <Group grow gap={12}>
-            <Button
-              variant="default"
-              size="md"
-              radius="md"
-              disabled={loading}
-              onClick={onClose}
-              styles={{
-                root: {
-                  borderColor: 'var(--mantine-color-default-border)',
-                  color: 'var(--mantine-color-text)',
-                  fontWeight: 600,
-                },
-              }}
-            >
-              Cancel
-            </Button>
-
-            <Button
-              color="red"
-              size="md"
-              radius="md"
-              loading={loading}
-              onClick={onConfirm}
-              styles={{
-                root: {
-                  backgroundColor: 'var(--mantine-color-red-6)',
-                  fontWeight: 600,
-                },
-              }}
-            >
-              Delete Camera
-            </Button>
-          </Group>
-        </Box>
-      </Stack>
-    </Modal>
-  );
-}
-
-// ── Mass delete confirm (lists the cameras that will be removed) ────────────
-
-interface MassDeleteCamerasModalProps {
+interface DeleteCamerasModalProps {
   opened: boolean;
   cameras: any[];
   selectedIds: number[];
@@ -168,14 +24,18 @@ interface MassDeleteCamerasModalProps {
   loading: boolean;
 }
 
-export function MassDeleteCamerasModal({
+/**
+ * Unified delete confirmation for one or more CCTV cameras.
+ * Always shows the selected-camera list, matching the mass-delete layout.
+ */
+export function DeleteCamerasModal({
   opened,
   cameras,
   selectedIds,
   onClose,
   onConfirm,
   loading,
-}: MassDeleteCamerasModalProps) {
+}: DeleteCamerasModalProps) {
   const count = selectedIds.length;
 
   return (
@@ -201,7 +61,6 @@ export function MassDeleteCamerasModal({
       }}
     >
       <Stack gap={0}>
-        {/* Close Button */}
         <ActionIcon
           variant="subtle"
           color="gray"
@@ -218,7 +77,6 @@ export function MassDeleteCamerasModal({
           <X size="sm" />
         </ActionIcon>
 
-        {/* Header */}
         <Stack align="center" gap={12} px={32} pt={30} pb={24}>
           <ThemeIcon
             size={72}
@@ -229,19 +87,11 @@ export function MassDeleteCamerasModal({
               backgroundColor: 'var(--mantine-color-red-light)',
             }}
           >
-            <Trash
-              size="lg"
-              color="var(--mantine-color-red-6)"
-            />
+            <Trash size="lg" color="var(--mantine-color-red-6)" />
           </ThemeIcon>
 
           <Stack align="center" gap={6}>
-            <Text
-              fw={700}
-              size="xl"
-              ta="center"
-              c="var(--mantine-color-text)"
-            >
+            <Text fw={700} size="xl" ta="center" c="var(--mantine-color-text)">
               Delete CCTV Camera{count === 1 ? '' : 's'}
             </Text>
 
@@ -255,10 +105,8 @@ export function MassDeleteCamerasModal({
           </Stack>
         </Stack>
 
-        {/* Divider */}
         <Divider />
 
-        {/* Selected Cameras */}
         <Stack gap={12} px={32} py={22}>
           <Group justify="space-between" align="center">
             <Text fw={600} size="sm" c="var(--mantine-color-text)">
@@ -297,12 +145,7 @@ export function MassDeleteCamerasModal({
                       }}
                     />
 
-                    <Text
-                      size="sm"
-                      fw={500}
-                      c="var(--mantine-color-text)"
-                      truncate
-                    >
+                    <Text size="sm" fw={500} c="var(--mantine-color-text)" truncate>
                       {camera?.name || `CAM ${id}`}
                     </Text>
                   </Group>
@@ -312,12 +155,11 @@ export function MassDeleteCamerasModal({
           </Paper>
         </Stack>
 
-        {/* Footer */}
         <Box px={32} pt={8} pb={28}>
           <Group grow gap={12}>
             <Button
               variant="default"
-              size="md"
+              h={MODAL_BUTTON_HEIGHT}
               radius="md"
               disabled={loading}
               onClick={onClose}
@@ -334,7 +176,7 @@ export function MassDeleteCamerasModal({
 
             <Button
               color="red"
-              size="md"
+              h={MODAL_BUTTON_HEIGHT}
               radius="md"
               loading={loading}
               onClick={onConfirm}

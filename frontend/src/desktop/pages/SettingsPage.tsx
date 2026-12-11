@@ -23,7 +23,7 @@ import { AiConfigPanel } from '../components/Settings/AiConfigPanel';
 import { ContactsPanel } from '../components/Settings/ContactsPanel';
 import { AddContactModal } from '../components/Settings/AddContactModal';
 import { EditContactModal } from '../components/Settings/EditContactModal';
-import { SingleDeleteContactModal, BulkDeleteContactsModal } from '../components/Settings/ContactDeleteModals';
+import { DeleteContactsModal } from '../components/Settings/ContactDeleteModals';
 import { TermsPanel } from '../components/Settings/TermsPanel';
 import { PrivacyPanel } from '../components/Settings/PrivacyPanel';
 import type { Contact } from '../components/Settings/contactTypes';
@@ -61,6 +61,7 @@ export default function SettingsPage() {
   const [contactToEdit, setContactToEdit] = useState<Contact | null>(null);
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
   const [bulkDeleteOpened, setBulkDeleteOpened] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const queryClient = useQueryClient();
 
@@ -157,24 +158,29 @@ export default function SettingsPage() {
 
   const handleBulkDelete = async () => {
     const ids = [...selectedContactIds];
-    const results = await Promise.allSettled(ids.map((id) => contactsAPI.delete(id)));
-    const failed = results.filter((r) => r.status === 'rejected').length;
-    const succeeded = results.length - failed;
-    queryClient.invalidateQueries({ queryKey: ['contacts'] });
-    setSelectedContactIds([]);
-    setBulkDeleteOpened(false);
-    if (failed > 0) {
-      notifications.show({
-        title: 'Partial Delete',
-        message: `${succeeded} deleted, ${failed} failed.`,
-        color: 'orange',
-      });
-    } else {
-      notifications.show({
-        title: 'Deleted',
-        message: `${succeeded} contact${succeeded === 1 ? '' : 's'} deleted.`,
-        color: 'green',
-      });
+    setBulkDeleting(true);
+    try {
+      const results = await Promise.allSettled(ids.map((id) => contactsAPI.delete(id)));
+      const failed = results.filter((r) => r.status === 'rejected').length;
+      const succeeded = results.length - failed;
+      queryClient.invalidateQueries({ queryKey: ['contacts'] });
+      setSelectedContactIds([]);
+      setBulkDeleteOpened(false);
+      if (failed > 0) {
+        notifications.show({
+          title: 'Partial Delete',
+          message: `${succeeded} deleted, ${failed} failed.`,
+          color: 'orange',
+        });
+      } else {
+        notifications.show({
+          title: 'Deleted',
+          message: `${succeeded} contact${succeeded === 1 ? '' : 's'} deleted.`,
+          color: 'green',
+        });
+      }
+    } finally {
+      setBulkDeleting(false);
     }
   };
 
@@ -405,17 +411,22 @@ export default function SettingsPage() {
         onSubmit={(id, data) => updateContactMutation.mutate({ id, data })}
       />
 
-      <SingleDeleteContactModal
-        contact={contactToDelete}
+      <DeleteContactsModal
+        opened={contactToDelete !== null}
+        contacts={contacts}
+        selectedIds={contactToDelete ? [contactToDelete.id] : []}
         loading={deleteContactMutation.isPending}
         onClose={() => setContactToDelete(null)}
-        onConfirm={(id) => deleteContactMutation.mutate(id)}
+        onConfirm={() => {
+          if (contactToDelete) deleteContactMutation.mutate(contactToDelete.id);
+        }}
       />
 
-      <BulkDeleteContactsModal
+      <DeleteContactsModal
         opened={bulkDeleteOpened}
         contacts={contacts}
         selectedIds={selectedContactIds}
+        loading={bulkDeleting}
         onClose={() => setBulkDeleteOpened(false)}
         onConfirm={handleBulkDelete}
       />

@@ -13,124 +13,29 @@ import {
 } from '@mantine/core';
 import { Trash, X } from '@boxicons/react';
 import { Contact } from './contactTypes';
+import { MODAL_BUTTON_HEIGHT } from '../../../shared/components/modals/modalTheme';
 
-// ── Single delete ─────────────────────────────────────────────────────────────
-
-interface SingleDeleteContactModalProps {
-  contact: Contact | null;
-  loading: boolean;
-  onClose: () => void;
-  onConfirm: (id: number) => void;
-}
-
-export function SingleDeleteContactModal({
-  contact,
-  loading,
-  onClose,
-  onConfirm,
-}: SingleDeleteContactModalProps) {
-  return (
-    <Modal
-      opened={contact !== null}
-      onClose={onClose}
-      centered
-      size="md"
-      withCloseButton={false}
-      padding={0}
-      radius="md"
-      zIndex={1100}
-      overlayProps={{ backgroundOpacity: 0.6 }}
-      styles={{ content: { overflow: 'hidden' }, body: { padding: 0 } }}
-    >
-      <Stack gap={0}>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          size="lg"
-          onClick={onClose}
-          disabled={loading}
-          style={{ position: 'absolute', top: 14, right: 14, zIndex: 2 }}
-        >
-          <X width={20} height={20} />
-        </ActionIcon>
-
-        <Stack align="center" gap={12} px={32} pt={30} pb={24}>
-          <ThemeIcon
-            size={72}
-            radius="50%"
-            variant="light"
-            color="red"
-            style={{ backgroundColor: 'var(--mantine-color-red-light)' }}
-          >
-            <Trash width={28} height={28} color="var(--mantine-color-red-6)" />
-          </ThemeIcon>
-
-          <Stack align="center" gap={6}>
-            <Text fw={700} size="xl" ta="center" c="var(--mantine-color-text)">
-              Delete Contact
-            </Text>
-            <Text size="sm" c="dimmed" ta="center" maw={300} lh={1.5}>
-              Are you sure you want to delete{' '}
-              <Text span fw={600} c="var(--mantine-color-text)">
-                {contact?.name}
-              </Text>
-              ? This action cannot be undone.
-            </Text>
-          </Stack>
-        </Stack>
-
-        <Box px={32} pt={8} pb={28}>
-          <Group grow gap={12}>
-            <Button
-              variant="default"
-              size="md"
-              radius="md"
-              disabled={loading}
-              onClick={onClose}
-              styles={{
-                root: {
-                  borderColor: 'var(--mantine-color-default-border)',
-                  color: 'var(--mantine-color-text)',
-                  fontWeight: 600,
-                },
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              color="red"
-              size="md"
-              radius="md"
-              loading={loading}
-              onClick={() => contact && onConfirm(contact.id)}
-              styles={{ root: { backgroundColor: 'var(--mantine-color-red-6)', fontWeight: 600 } }}
-            >
-              Delete Contact
-            </Button>
-          </Group>
-        </Box>
-      </Stack>
-    </Modal>
-  );
-}
-
-// ── Bulk delete ───────────────────────────────────────────────────────────────
-
-interface BulkDeleteContactsModalProps {
+interface DeleteContactsModalProps {
   opened: boolean;
   contacts: Contact[];
   selectedIds: number[];
+  loading?: boolean;
   onClose: () => void;
   onConfirm: () => void;
 }
 
-export function BulkDeleteContactsModal({
+/**
+ * Unified delete confirmation for one or more emergency contacts.
+ * Always shows the selected-contact list, matching the mass-delete layout.
+ */
+export function DeleteContactsModal({
   opened,
   contacts,
   selectedIds,
+  loading = false,
   onClose,
   onConfirm,
-}: BulkDeleteContactsModalProps) {
+}: DeleteContactsModalProps) {
   const count = selectedIds.length;
 
   return (
@@ -152,6 +57,7 @@ export function BulkDeleteContactsModal({
           color="gray"
           size="lg"
           onClick={onClose}
+          disabled={loading}
           style={{ position: 'absolute', top: 14, right: 14, zIndex: 2 }}
         >
           <X width={20} height={20} />
@@ -233,8 +139,9 @@ export function BulkDeleteContactsModal({
           <Group grow gap={12}>
             <Button
               variant="default"
-              size="md"
+              h={MODAL_BUTTON_HEIGHT}
               radius="md"
+              disabled={loading}
               onClick={onClose}
               styles={{
                 root: {
@@ -248,8 +155,9 @@ export function BulkDeleteContactsModal({
             </Button>
             <Button
               color="red"
-              size="md"
+              h={MODAL_BUTTON_HEIGHT}
               radius="md"
+              loading={loading}
               onClick={onConfirm}
               styles={{ root: { backgroundColor: 'var(--mantine-color-red-6)', fontWeight: 600 } }}
             >

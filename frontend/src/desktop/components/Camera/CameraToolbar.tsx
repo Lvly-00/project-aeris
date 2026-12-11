@@ -60,8 +60,9 @@ export function CameraToolbar({
             <Button
               variant="outline"
               color="gray"
-              size="sm"
-              style={{ height: 36, fontWeight: 600, padding: '0 20px' }}
+              radius="md"
+              h={40}
+              style={{ fontWeight: 600, padding: '0 20px' }}
               onClick={onCancelSelect}
             >
               Cancel
@@ -69,10 +70,11 @@ export function CameraToolbar({
 
             <Button
               color="red"
-              size="sm"
+              radius="md"
+              h={40}
               disabled={selectedCount === 0}
               loading={bulkDeleting}
-              style={{ height: 36, fontWeight: 600, padding: '0 20px' }}
+              style={{ fontWeight: 600, padding: '0 20px' }}
               onClick={onDeleteSelected}
             >
               Delete ({selectedCount})
@@ -140,7 +142,7 @@ export function CameraToolbar({
                   leftSection={<Trash width={14} height={14} />}
                   onClick={onStartSelect}
                 >
-                  Mass delete
+                  Delete Camera
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>

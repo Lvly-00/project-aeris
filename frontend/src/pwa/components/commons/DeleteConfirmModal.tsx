@@ -11,6 +11,7 @@ import {
 } from '@mantine/core';
 import { Trash, X } from '@boxicons/react';
 
+import { MODAL_BUTTON_HEIGHT } from '../../../shared/components/modals/modalTheme';
 import { DeleteTargetList } from './delete/DeleteTargetList';
 
 interface DeleteConfirmModalProps {
@@ -115,13 +116,13 @@ export function DeleteConfirmModal({
           </Stack>
         </Stack>
 
-        {count > 1 && <DeleteTargetList items={items} listTitle={listTitle} noun={noun} />}
+        {count > 0 && <DeleteTargetList items={items} listTitle={listTitle} noun={noun} />}
 
         <Box px={32} pt={8} pb={28}>
           <Group grow gap={12}>
             <Button
               variant="default"
-              size="md"
+              h={MODAL_BUTTON_HEIGHT}
               radius="md"
               disabled={loading}
               onClick={onClose}
@@ -138,7 +139,7 @@ export function DeleteConfirmModal({
 
             <Button
               color="red"
-              size="md"
+              h={MODAL_BUTTON_HEIGHT}
               radius="md"
               loading={loading}
               onClick={onConfirm}

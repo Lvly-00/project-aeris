@@ -12,7 +12,7 @@ import { CameraGrid } from '../components/Camera/CameraGrid';
 import { CameraGridSkeleton } from '../components/Camera/CameraGridSkeleton';
 import { FullscreenGridWall } from '../components/Camera/FullscreenGridWall';
 import { CameraFormModal } from '../components/Camera/CameraFormModal';
-import { SingleDeleteCameraModal, MassDeleteCamerasModal } from '../components/Camera/CameraDeleteModals';
+import { DeleteCamerasModal } from '../components/Camera/CameraDeleteModals';
 // import { IncidentAlertModal } from '../../components/Camera/IncidentAlertModal'; 
 import type { IncidentDetectedData } from '../components/Camera/DetectionOverlay';
 
@@ -269,8 +269,10 @@ export default function CameraMonitoringPage() {
         onClose={() => setIncidentAlert(null)} 
       /> */}
 
-      <SingleDeleteCameraModal
-        camera={cameraPendingDelete}
+      <DeleteCamerasModal
+        opened={cameraPendingDelete !== null}
+        cameras={cameras}
+        selectedIds={cameraPendingDelete ? [cameraPendingDelete.id] : []}
         onClose={() => setCameraPendingDelete(null)}
         onConfirm={() => {
           if (cameraPendingDelete) {
@@ -282,7 +284,7 @@ export default function CameraMonitoringPage() {
         loading={deleteMutation.isPending}
       />
 
-      <MassDeleteCamerasModal
+      <DeleteCamerasModal
         opened={massDeleteConfirm}
         cameras={cameras}
         selectedIds={selectedIds}
