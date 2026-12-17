@@ -335,7 +335,74 @@ class RegisterView(generics.CreateAPIView):
         )
 
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-MAX_PROFILE_PICTURE_SIZE = 5 * 1024 * 1024  # 5 MB
+MAX_PROFILE_PICTURE_SIZE = 5 * 1024 * 1024  # 5 MB final stored size
+MAX_PROFILE_PICTURE_UPLOAD_SIZE = 15 * 1024 * 1024  # 15 MB upload cap (HD images are scaled down)
+PROFILE_PICTURE_MAX_DIMENSION = 512  # px; HD uploads are scaled down to fit within this box
+
+
+def _normalize_profile_picture(uploaded_file):
+    """Downscale oversized profile pictures and re-encode for storage.
+
+    Preserves aspect ratio (no crop) and never upscales small images.
+    Returns a Django ContentFile replacement, or the original file if no
+    resize/re-encode is needed.
+    """
+    from io import BytesIO
+
+    from django.core.files.base import ContentFile
+    from PIL import Image, ImageOps
+
+    img = Image.open(uploaded_file)
+    img = ImageOps.exif_transpose(img)
+
+    # Preserve alpha for PNG/WebP; flatten others onto white for JPEG.
+    fmt = (img.format or "").upper()
+    ext = (uploaded_file.name.rsplit(".", 1)[-1].lower() if "." in uploaded_file.name else "")
+    if ext in {"jpg", "jpeg"}:
+        target_fmt = "JPEG"
+    elif ext == "png":
+        target_fmt = "PNG"
+    elif ext == "webp":
+        target_fmt = "WEBP"
+    elif fmt in {"JPEG", "PNG", "WEBP"}:
+        target_fmt = fmt
+    else:
+        target_fmt = "JPEG"
+
+    needs_resize = img.width > PROFILE_PICTURE_MAX_DIMENSION or img.height > PROFILE_PICTURE_MAX_DIMENSION
+    if needs_resize:
+        img.thumbnail((PROFILE_PICTURE_MAX_DIMENSION, PROFILE_PICTURE_MAX_DIMENSION), Image.LANCZOS)
+
+    # If already within limits and not oversized in pixels, still re-encode
+    # to strip metadata and keep file size reasonable.
+    if target_fmt == "JPEG":
+        if img.mode not in ("RGB", "L"):
+            background = Image.new("RGB", img.size, (255, 255, 255))
+            alpha = img.split()[-1] if img.mode in ("RGBA", "LA") or "A" in img.mode else None
+            background.paste(img.convert("RGBA") if alpha is not None else img.convert("RGB"), mask=alpha)
+            img = background
+        else:
+            img = img.convert("RGB")
+        save_kwargs = {"format": "JPEG", "quality": 85, "optimize": True}
+        out_ext = "jpg"
+    elif target_fmt == "PNG":
+        if img.mode not in ("RGBA", "RGB", "L", "LA", "P"):
+            img = img.convert("RGBA")
+        save_kwargs = {"format": "PNG", "optimize": True}
+        out_ext = "png"
+    else:  # WEBP
+        if img.mode not in ("RGBA", "RGB"):
+            img = img.convert("RGBA" if "A" in img.mode else "RGB")
+        save_kwargs = {"format": "WEBP", "quality": 85, "method": 6}
+        out_ext = "webp"
+
+    buffer = BytesIO()
+    img.save(buffer, **save_kwargs)
+    buffer.seek(0)
+
+    base_name = uploaded_file.name.rsplit(".", 1)[0] if "." in uploaded_file.name else uploaded_file.name
+    safe_base = "".join(c for c in base_name if c.isalnum() or c in ("-", "_")) or "profile"
+    return ContentFile(buffer.read(), name=f"{safe_base}.{out_ext}")
 
 
 class UserDetailView(generics.RetrieveUpdateAPIView):
@@ -355,7 +422,7 @@ class UserDetailView(generics.RetrieveUpdateAPIView):
     def partial_update(self, request, *args, **kwargs):
         user = self.get_object()
 
-        # --- Profile picture validation (FR-PP-003) ---
+        # --- Profile picture validation + normalization (FR-PP-003) ---
         picture = request.FILES.get("profile_picture")
         if picture:
             ext = picture.name.rsplit(".", 1)[-1].lower() if "." in picture.name else ""
@@ -364,9 +431,23 @@ class UserDetailView(generics.RetrieveUpdateAPIView):
                     {"profile_picture": "Unsupported profile picture format. Use JPG, PNG, or WebP."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            if picture.size > MAX_PROFILE_PICTURE_SIZE:
+            # Allow HD uploads; they are scaled down/compressed server-side.
+            if picture.size > MAX_PROFILE_PICTURE_UPLOAD_SIZE:
                 return Response(
-                    {"profile_picture": "Profile picture exceeds the maximum allowed file size (5 MB)."},
+                    {"profile_picture": "Profile picture exceeds the maximum allowed upload size (15 MB)."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            try:
+                request.FILES["profile_picture"] = _normalize_profile_picture(picture)
+            except Exception:
+                return Response(
+                    {"profile_picture": "We could not process that image. Please try a different file."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            normalized = request.FILES.get("profile_picture")
+            if normalized and normalized.size > MAX_PROFILE_PICTURE_SIZE:
+                return Response(
+                    {"profile_picture": "Profile picture could not be optimized below 5 MB. Please try a smaller image."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
@@ -509,7 +590,9 @@ class UserViewSet(viewsets.ModelViewSet):
 
     def destroy(self, request, pk=None):
         """
-        Handles DELETE requests. Performs a 'Soft Delete' by deactivating the user.
+        Handles DELETE requests. Soft-deletes the user by deactivating the
+        account and freeing the email address so it can be registered again.
+        The row is kept for audit/FK integrity.
         """
         if not request.user.is_admin():
             return Response({"error": "Only admins can delete users"}, status=status.HTTP_403_FORBIDDEN)
@@ -517,9 +600,13 @@ class UserViewSet(viewsets.ModelViewSet):
         user = self.get_object()
         if user == request.user:
             return Response({"error": "Cannot delete yourself"}, status=status.HTTP_400_BAD_REQUEST)
-        
+
+        original_email = user.email
         user.is_active = False
-        user.save()
+        # Free the original email so it can be re-registered, while keeping
+        # this row for audit/FK integrity.
+        user.email = f"deleted__{user.pk}__{original_email}"[:254]
+        user.save(update_fields=["is_active", "email"])
         # The dashboard counts active users and tanods, both of which this
         # soft delete changes.
         broadcast_stats_changed()
@@ -528,7 +615,7 @@ class UserViewSet(viewsets.ModelViewSet):
             request.user,
             request,
             AuditLog.Action.USER_DEACTIVATED,
-            {"deactivated_user": user.email},
+            {"deactivated_user": original_email},
             resource_id=user.id,
             resource_type="User",
         )
