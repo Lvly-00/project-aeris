@@ -44,10 +44,15 @@ logger = logging.getLogger(__name__)
 
 # Server-side TTL for emailed verification codes. The UI counts down to the
 # stored `expires_at`, never to a local interval, so a throttled tab cannot
-# show a stale clock. Password-reset codes stay valid for 30 minutes.
-PASSWORD_RESET_CODE_TTL_SECONDS = 1800
-# Same value used by `RESEND_COOLDOWN_SECONDS` on the frontend.
-VERIFICATION_RESEND_COOLDOWN_SECONDS = 55
+# show a stale clock.
+CODE_EXPIRY_SECONDS = 30 * 60  # 30 minutes
+# Cooldown before a new code can be resent.
+VERIFICATION_RESEND_COOLDOWN_SECONDS = 60
+# Resend limit window: initial send + 3 resends (4 total) per 10 minutes.
+CODE_RESEND_WINDOW_SECONDS = 10 * 60
+CODE_MAX_SENDS_PER_WINDOW = 4
+# Backward-compatible aliases used by existing code paths.
+PASSWORD_RESET_CODE_TTL_SECONDS = CODE_EXPIRY_SECONDS
 # Wrong-code attempts allowed before the code is invalidated.
 PASSWORD_RESET_MAX_ATTEMPTS = 5
 # Shared verification-code copy, mirrored in the frontend's verificationMeta.
@@ -62,6 +67,14 @@ VERIFICATION_ATTEMPTS_RETRY_MESSAGE = (
 )
 
 
+def get_client_ip(request) -> str:
+    """Best-effort client IP for rate-limiting/audit backstops."""
+    forwarded = (request.META.get("HTTP_X_FORWARDED_FOR") or "").strip()
+    if forwarded:
+        return forwarded.split(",")[0].strip()
+    return (request.META.get("REMOTE_ADDR") or "").strip()
+
+
 def _retry_message(seconds: float = VERIFICATION_ATTEMPTS_RETRY_SECONDS) -> str:
     return VERIFICATION_ATTEMPTS_RETRY_MESSAGE.format(
         seconds=max(1, math.ceil(seconds))
@@ -70,14 +83,116 @@ def _retry_message(seconds: float = VERIFICATION_ATTEMPTS_RETRY_SECONDS) -> str:
 
 def _too_many_attempts_data(
     seconds: float = VERIFICATION_ATTEMPTS_RETRY_SECONDS,
+    *,
+    detail: str | None = None,
 ) -> dict:
     """400 body for an exhausted code; `retry_after` drives the UI countdown."""
     wait = max(1, math.ceil(seconds))
     return {
-        "detail": _retry_message(wait),
+        "detail": detail or _retry_message(wait),
         "attempts_remaining": 0,
         "retry_after": wait,
     }
+
+
+def _code_send_blocked_response(*, request, codes_qs, purpose: str):
+    """Enforce 60s cooldown + max 4 sends / 10 min window + per-IP limit.
+
+    codes_qs may be None to apply only the IP/device backstop (used for
+    enumeration-safe flows where the account may not exist).
+    Returns a DRF Response when blocked, otherwise None.
+    """
+    from django.core.cache import cache
+
+    now = timezone.now()
+    ip = get_client_ip(request) or "unknown"
+
+    def _limit_detail(retry_after: int) -> str:
+        if purpose == "password_reset":
+            return "Too many password recovery requests. Please try again later."
+        return f"Too many code requests. Please try again in {retry_after} seconds."
+
+    def _cooldown_detail(retry_after: int) -> str:
+        if purpose == "password_reset":
+            return "Too many password recovery requests. Please try again later."
+        return f"Please wait {retry_after} seconds before requesting another code."
+
+    # Per-IP/device backstop (secondary to per-account limit).
+    ip_key = f"code-send-ip:{purpose}:{ip}"
+    ip_cache = cache.get(ip_key) or {}
+    timestamps = [
+        ts for ts in ip_cache.get("ts", [])
+        if ts >= (now - timedelta(seconds=CODE_RESEND_WINDOW_SECONDS)).timestamp()
+    ]
+    if len(timestamps) >= 20:
+        oldest = min(timestamps)
+        retry_after = max(1, math.ceil((oldest + CODE_RESEND_WINDOW_SECONDS) - now.timestamp()))
+        return Response(
+            {
+                "detail": _limit_detail(retry_after),
+                "retry_after": retry_after,
+                "retry_after_seconds": retry_after,
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    if codes_qs is None:
+        return None
+
+    # Per-user+purpose window: initial + 3 resends = 4 sends / 10 minutes.
+    window_start = now - timedelta(seconds=CODE_RESEND_WINDOW_SECONDS)
+    recent_codes = list(
+        codes_qs.filter(created_at__gte=window_start)
+        .order_by("created_at")
+        .values_list("created_at", flat=True)
+    )
+    if len(recent_codes) >= CODE_MAX_SENDS_PER_WINDOW:
+        latest_in_window = recent_codes[-1]
+        retry_after = max(
+            1,
+            math.ceil(((latest_in_window + timedelta(seconds=CODE_RESEND_WINDOW_SECONDS)) - now).total_seconds()),
+        )
+        return Response(
+            {
+                "detail": _limit_detail(retry_after),
+                "retry_after": retry_after,
+                "retry_after_seconds": retry_after,
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    # 60-second cooldown between sends.
+    latest = codes_qs.order_by("-created_at").first()
+    if latest is not None:
+        elapsed = (now - latest.created_at).total_seconds()
+        if elapsed < VERIFICATION_RESEND_COOLDOWN_SECONDS:
+            retry_after = max(1, math.ceil(VERIFICATION_RESEND_COOLDOWN_SECONDS - elapsed))
+            return Response(
+                {
+                    "detail": _cooldown_detail(retry_after),
+                    "retry_after": retry_after,
+                    "retry_after_seconds": retry_after,
+                },
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            )
+
+    return None
+
+
+def _record_code_send_ip(*, request, purpose: str) -> None:
+    """Record a code-send attempt for the per-IP/device backstop."""
+    from django.core.cache import cache
+
+    now = timezone.now()
+    ip = get_client_ip(request) or "unknown"
+    ip_key = f"code-send-ip:{purpose}:{ip}"
+    ip_cache = cache.get(ip_key) or {}
+    timestamps = [
+        ts for ts in ip_cache.get("ts", [])
+        if ts >= (now - timedelta(seconds=CODE_RESEND_WINDOW_SECONDS)).timestamp()
+    ]
+    timestamps.append(now.timestamp())
+    cache.set(ip_key, {"ts": timestamps}, timeout=CODE_RESEND_WINDOW_SECONDS)
 
 
 def _hash_code(code: str) -> str:
@@ -452,6 +567,7 @@ class UserViewSet(viewsets.ModelViewSet):
         if self.action in (
             "login",
             "login_verify_2fa",
+            "login_resend_2fa",
             "password_reset",
             "password_reset_verify",
             "password_reset_confirm",
@@ -537,6 +653,15 @@ class UserViewSet(viewsets.ModelViewSet):
                 return response
 
             # New device — require 2FA.
+            blocked = _code_send_blocked_response(
+                request=request,
+                codes_qs=user.two_factor_codes,
+                purpose="two_factor",
+            )
+            if blocked is not None:
+                return blocked
+            _record_code_send_ip(request=request, purpose="two_factor")
+
             # Invalidate any outstanding 2FA codes.
             user.two_factor_codes.filter(is_used=False).update(is_used=True)
 
@@ -660,6 +785,11 @@ class UserViewSet(viewsets.ModelViewSet):
             user = User.objects.filter(email__iexact=requested_for).first()
 
         if user is None:
+            # IP/device backstop even for unknown addresses (no account enumeration).
+            blocked = _code_send_blocked_response(request=request, codes_qs=None, purpose="password_reset")
+            if blocked is not None:
+                return blocked
+            _record_code_send_ip(request=request, purpose="password_reset")
             # Enumeration-safe: always answer as if the reset was accepted.
             # Record the reason internally for audit, but never disclose
             # whether the address exists.
@@ -676,6 +806,15 @@ class UserViewSet(viewsets.ModelViewSet):
                 "detail": "Password reset instructions have been sent to your email address.",
                 **_verification_timings(ttl_seconds=PASSWORD_RESET_CODE_TTL_SECONDS),
             })
+
+        blocked = _code_send_blocked_response(
+            request=request,
+            codes_qs=user.password_reset_codes,
+            purpose="password_reset",
+        )
+        if blocked is not None:
+            return blocked
+        _record_code_send_ip(request=request, purpose="password_reset")
 
         # Invalidate any outstanding codes before issuing a fresh one.
         user.password_reset_codes.filter(is_used=False).update(is_used=True)
@@ -770,7 +909,7 @@ class UserViewSet(viewsets.ModelViewSet):
         # Exhausted codes are dead: the person must start a new verification.
         if latest is not None and latest.is_exhausted:
             return Response(
-                _too_many_attempts_data(),
+                _too_many_attempts_data(detail="Too many password recovery requests. Please try again later."),
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -807,7 +946,7 @@ class UserViewSet(viewsets.ModelViewSet):
                 remaining = max(0, PASSWORD_RESET_MAX_ATTEMPTS - latest.attempts)
             if remaining == 0 and latest is not None:
                 return Response(
-                    _too_many_attempts_data(),
+                    _too_many_attempts_data(detail="Too many password recovery requests. Please try again later."),
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             return Response(
@@ -905,6 +1044,85 @@ class UserViewSet(viewsets.ModelViewSet):
 
         return Response({"detail": "Password has been reset."})
 
+
+    @action(
+        detail=False,
+        methods=["POST"],
+        url_path="login-resend-2fa",
+        permission_classes=[permissions.AllowAny],
+        authentication_classes=[],
+    )
+    def login_resend_2fa(self, request):
+        """
+        Resend a login 2FA code. Enforces cooldown and 10-minute send window.
+        POST { "email": "..." }
+        """
+        email = str(request.data.get("email") or "").strip().lower()
+        if not email or len(email) > EMAIL_MAX_LENGTH:
+            return Response(
+                {"detail": "A valid email address is required."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+        if user is None or not user.two_factor_enabled:
+            return Response(
+                {"detail": "We could not resend the verification code. Please try logging in again."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        blocked = _code_send_blocked_response(
+            request=request,
+            codes_qs=user.two_factor_codes,
+            purpose="two_factor",
+        )
+        if blocked is not None:
+            return blocked
+        _record_code_send_ip(request=request, purpose="two_factor")
+
+        # Invalidate any outstanding 2FA codes and issue a fresh one.
+        user.two_factor_codes.filter(is_used=False).update(is_used=True)
+
+        code = f"{secrets.randbelow(1_000_000):06d}"
+        code_obj = TwoFactorCode.objects.create(
+            user=user,
+            code_hash=self._two_factor_hash(code),
+            expires_at=timezone.now() + timedelta(seconds=self.TWO_FACTOR_CODE_TTL_SECONDS),
+        )
+
+        if settings.DEBUG:
+            logger.info("[DEV] 2FA login resend code for %s: %s", user.email, code)
+
+        try:
+            html_body, text_body = render_code_email(
+                first_name=user.first_name,
+                intro="Enter this code to continue logging in without a password:",
+                code=code,
+                expiry_minutes=self.TWO_FACTOR_CODE_TTL_SECONDS // 60,
+                ignore_note="If you didn't attempt to log in, you can safely ignore this email.",
+            )
+            sent = send_email(
+                to_email=user.email,
+                subject=f"{code} - Your AERIS login code",
+                html_content=html_body,
+                text_content=text_body,
+            )
+        except Exception:
+            logger.exception("2FA login resend email failed for %s", user.email)
+            sent = False
+
+        if not sent:
+            return Response(
+                {"detail": "We could not send the verification code to your email. Please try again in a moment."},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+
+        _audit_action(user, request, AuditLog.Action.TWO_FACTOR_ENABLED, {"phase": "login_code_resent"})
+
+        return Response({
+            "detail": "A verification code has been sent to your email.",
+            **_verification_timings(code_obj),
+        })
 
     @action(
         detail=False,
@@ -1092,7 +1310,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
     # ── Profile: Email Change (FR-PP-010 / FR-PP-011 / FR-PP-012 / FR-PP-013) ─
 
-    EMAIL_CHANGE_CODE_TTL_SECONDS = 300
+    EMAIL_CHANGE_CODE_TTL_SECONDS = CODE_EXPIRY_SECONDS
     EMAIL_CHANGE_MAX_ATTEMPTS = 5
 
     def _email_change_hash(self, code: str) -> str:
@@ -1107,6 +1325,15 @@ class UserViewSet(viewsets.ModelViewSet):
         No new_email needed yet — the user proves identity first.
         """
         user = request.user
+
+        blocked = _code_send_blocked_response(
+            request=request,
+            codes_qs=user.email_change_codes,
+            purpose="email_change",
+        )
+        if blocked is not None:
+            return blocked
+        _record_code_send_ip(request=request, purpose="email_change")
 
         # Invalidate any outstanding email-change codes.
         user.email_change_codes.filter(is_used=False).update(is_used=True)
@@ -1319,7 +1546,7 @@ class UserViewSet(viewsets.ModelViewSet):
 
     # ── Profile: Two-Factor Authentication (FR-2F-001 – FR-2F-009) ──────────
 
-    TWO_FACTOR_CODE_TTL_SECONDS = 300
+    TWO_FACTOR_CODE_TTL_SECONDS = CODE_EXPIRY_SECONDS
     TWO_FACTOR_MAX_ATTEMPTS = 5
 
     def _two_factor_hash(self, code: str) -> str:
@@ -1334,6 +1561,15 @@ class UserViewSet(viewsets.ModelViewSet):
         The frontend opens the VerificationCodeModal after this succeeds.
         """
         user = request.user
+
+        blocked = _code_send_blocked_response(
+            request=request,
+            codes_qs=user.two_factor_codes,
+            purpose="two_factor",
+        )
+        if blocked is not None:
+            return blocked
+        _record_code_send_ip(request=request, purpose="two_factor")
 
         # Invalidate any outstanding 2FA codes.
         user.two_factor_codes.filter(is_used=False).update(is_used=True)

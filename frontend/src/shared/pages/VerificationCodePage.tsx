@@ -85,13 +85,14 @@ export default function VerificationCodePage() {
       const rawRetry = Number(err?.response?.data?.retry_after);
       const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0 ? rawRetry : 0;
       const retryDeadline = retryAfter > 0 ? Date.now() + retryAfter * 1000 : null;
+      const serverDetail = typeof err?.response?.data?.detail === 'string'
+        ? err.response.data.detail.trim()
+        : '';
       if (retryDeadline !== null) {
         setRetryUntil(retryDeadline);
-        setError(formatRetryMessage(retryAfter));
+        setError(serverDetail || formatRetryMessage(retryAfter));
       } else {
-        setError(
-          err?.response?.data?.detail || 'Could not resend the code. Please try again.'
-        );
+        setError(serverDetail || 'Could not resend the code. Please try again.');
       }
       /* Keep the original expiry, but allow another try as soon as the retry
          countdown ends instead of blocking on a failed cooldown. */
@@ -157,7 +158,10 @@ export default function VerificationCodePage() {
           ...current,
           resend_available_at: new Date(until).toISOString(),
         });
-        setError(formatRetryMessage(retryAfter));
+        const serverDetail = typeof err?.response?.data?.detail === 'string'
+          ? err.response.data.detail.trim()
+          : '';
+        setError(serverDetail || formatRetryMessage(retryAfter));
         return;
       }
 
@@ -221,7 +225,7 @@ export default function VerificationCodePage() {
         <VerificationCodeForm
           code={code}
           onCodeChange={setCode}
-          error={retryUntil !== null ? formatRetryMessage(retrySeconds) : error}
+          error={error || (retryUntil !== null ? formatRetryMessage(retrySeconds) : '')}
           verifying={loading}
           resending={resending}
           countdown={countdown}

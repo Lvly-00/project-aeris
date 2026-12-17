@@ -19,6 +19,7 @@ import { useAuth } from '../../shared/hooks/useAuth';
 import { usePwaInstall } from '../../shared/hooks/usePwaInstall';
 import { AUTH_MESSAGES, mapLoginError } from '../../shared/utils/authErrors';
 import type { VerificationTimings } from '../../shared/types';
+import { authAPI } from '../../shared/services/api';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 import NoCopyPasswordInput from '../../shared/components/NoCopyPasswordInput';
 import PwaAuthShell from '../../shared/components/PwaAuthShell';
@@ -376,14 +377,13 @@ export default function LoginPage() {
                 onClose={() => { setTwoFAOpen(false); setTwoFAEmail(''); setTwoFATimings(null); }}
                 email={twoFAEmail}
                 onSendCode={async () => {
-                    // Code was already sent by the login endpoint — no need to send again.
-                    // But the modal expects this to exist. We use the login endpoint
-                    // to re-trigger if needed. For now, just resolve.
+                    const res = await authAPI.resendLogin2FA(twoFAEmail);
+                    return res.data;
                 }}
                 onVerify={async (code) => {
                     await verify2FALogin(twoFAEmail, code, rememberMe);
                 }}
-                onVerified={() => { /* verify2FALogin() already called setUser() — router handles redirect. */ }}
+                onVerified={() => { /* verify2FALogin() already called setUser() - router handles redirect. */ }}
                 title="Verify it's you"
                 subtitle="You're verified. Redirecting you now."
                 attemptsScope="login-2fa"
@@ -391,7 +391,7 @@ export default function LoginPage() {
                 cancelLabel="Back to Log in"
                 codeSentOnOpen
                 initialTimings={twoFATimings}
-                resendable={false}
+                resendable
             />
 
             <IosInstallGuide opened={showIosDrawer} onClose={dismissIosDrawer} />

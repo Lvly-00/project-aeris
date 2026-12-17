@@ -93,24 +93,18 @@ export function VerificationCodeForm({
         }}
       />
 
-      {(showCountdown || expired) && (
+      {showCountdown && !expired && (
         <Text fz={rem(13)} c="dimmed" ta="center" lh={1.45}>
-          {expired ? (
-            VERIFICATION_CODE_EXPIRED_MESSAGE
-          ) : (
-            <>
-              Code expires in{' '}
-              <Text
-                component="span"
-                fz={rem(13)}
-                fw={700}
-                c={timerColor}
-                style={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {formatClock(countdown)}
-              </Text>
-            </>
-          )}
+          Code expires in{' '}
+          <Text
+            component="span"
+            fz={rem(13)}
+            fw={700}
+            c={timerColor}
+            style={{ fontVariantNumeric: 'tabular-nums' }}
+          >
+            {formatClock(countdown)}
+          </Text>
         </Text>
       )}
 

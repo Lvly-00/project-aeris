@@ -215,6 +215,8 @@ export const authAPI = {
     api.post('/accounts/login/', data),
   verify2FALogin: (email: string, code: string, device_id?: string, remember?: boolean, client?: string) =>
     api.post('/accounts/login-verify-2fa/', { email, code, device_id, remember, client }),
+  resendLogin2FA: (email: string) =>
+    api.post('/accounts/login-resend-2fa/', { email }),
   // Bounded so an unreachable/slow backend cannot leave the sign-out
   // confirmation spinning forever. The refresh cookie is sent automatically
   // by `api` (withCredentials), so the body can be empty.

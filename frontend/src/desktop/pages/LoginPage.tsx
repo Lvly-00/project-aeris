@@ -22,6 +22,7 @@ import { useAuth } from '../../shared/hooks/useAuth';
 import { AUTH_MESSAGES, mapLoginError } from '../../shared/utils/authErrors';
 import { clearTokens } from '../../shared/utils/tokenStorage';
 import type { VerificationTimings } from '../../shared/types';
+import { authAPI } from '../../shared/services/api';
 import VerificationCodeModal from '../../shared/components/VerificationCodeModal';
 import NoCopyPasswordInput from '../../shared/components/NoCopyPasswordInput';
 import { formFieldStyles } from '../../shared/theme/formFieldStyles';
@@ -257,7 +258,8 @@ export default function LoginPage() {
         onClose={() => { setTwoFAOpen(false); setTwoFAEmail(''); setTwoFATimings(null); }}
         email={twoFAEmail}
         onSendCode={async () => {
-          // Code was already sent by the login endpoint.
+          const res = await authAPI.resendLogin2FA(twoFAEmail);
+          return res.data;
         }}
         onVerify={async (code) => {
           await verify2FALogin(twoFAEmail, code, rememberMe);
@@ -274,7 +276,7 @@ export default function LoginPage() {
         cancelLabel="Back to Log in"
         codeSentOnOpen
         initialTimings={twoFATimings}
-        resendable={false}
+        resendable
       />
     </Box>
   );

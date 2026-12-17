@@ -202,11 +202,14 @@ export default function VerificationCodeModal({
       const rawRetry = Number(err?.response?.data?.retry_after);
       const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0 ? rawRetry : 0;
       const retryDeadline = retryAfter > 0 ? Date.now() + retryAfter * 1000 : null;
+      const serverDetail = typeof err?.response?.data?.detail === 'string'
+        ? err.response.data.detail.trim()
+        : '';
       if (retryDeadline !== null) {
         setRetryUntil(retryDeadline);
-        setError(formatRetryMessage(retryAfter));
+        setError(serverDetail || formatRetryMessage(retryAfter));
       } else {
-        setError('We could not send a new code. Please try again.');
+        setError(serverDetail || 'We could not send a new code. Please try again.');
       }
       /* No new code was issued, so keep the original expiry and allow another
          try as soon as any server retry window ends. */
@@ -273,7 +276,10 @@ export default function VerificationCodeModal({
           ...current,
           resend_available_at: new Date(until).toISOString(),
         });
-        setError(formatRetryMessage(retryAfter));
+        const serverDetail = typeof err?.response?.data?.detail === 'string'
+          ? err.response.data.detail.trim()
+          : '';
+        setError(serverDetail || formatRetryMessage(retryAfter));
         return;
       }
 
@@ -354,7 +360,7 @@ export default function VerificationCodeModal({
             <VerificationCodeForm
               code={code}
               onCodeChange={setCode}
-              error={retryUntil !== null ? formatRetryMessage(retrySeconds) : error}
+              error={error || (retryUntil !== null ? formatRetryMessage(retrySeconds) : '')}
               verifying={loading}
               resending={resending}
               countdown={countdown}

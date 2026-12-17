@@ -38,14 +38,14 @@ export default function OfflineOverlay() {
     useNetworkStatus();
 
   const { colorScheme } = useMantineColorScheme();
-  const theme           = useMantineTheme();
-  const isDark          = colorScheme === 'dark';
+  const theme = useMantineTheme();
+  const isDark = colorScheme === 'dark';
 
   // `visible` drives the <Transition> mount prop.
   // We keep it true through all recovery phases and only set it false
   // once phase === 'online', so the fade-out plays before unmount.
   const [visible, setVisible] = useState(!isOnline);
-  const reloadScheduled       = useRef(false);
+  const reloadScheduled = useRef(false);
 
   useEffect(() => {
     if (!isOnline) {
@@ -77,9 +77,9 @@ export default function OfflineOverlay() {
   };
 
   // ── Colour tokens ─────────────────────────────────────────────────────────
-  const bg         = isDark ? theme.colors.dark[8] : '#ffffff';
-  const dimmed     = isDark ? theme.colors.dark[2] : '#868e96';
-  const accent     = theme.colors.orange[6];
+  const bg = isDark ? theme.colors.dark[8] : '#ffffff';
+  const dimmed = isDark ? theme.colors.dark[2] : '#868e96';
+  const accent = theme.colors.orange[6];
   const successClr = isDark ? '#69db7c' : '#2f9e44';
 
   // Icon background circle colour
@@ -97,32 +97,32 @@ export default function OfflineOverlay() {
         <Box
           style={{
             ...styles,
-            position:        'fixed',
-            inset:           0,
-            zIndex:          9999,
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
             backgroundColor: bg,
-            display:         'flex',
-            flexDirection:   'column',
-            alignItems:      'center',
-            justifyContent:  'center',
-            gap:             rem(24),
-            padding:         rem(32),
-            paddingBottom:   rem(80),
-            textAlign:       'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: rem(24),
+            padding: rem(32),
+            paddingBottom: rem(80),
+            textAlign: 'center',
           }}
         >
 
           {/* ── Icon circle ─────────────────────────────────────────────── */}
           <Box
             style={{
-              width:           rem(96),
-              height:          rem(96),
-              borderRadius:    '50%',
+              width: rem(96),
+              height: rem(96),
+              borderRadius: '50%',
               backgroundColor: iconBg,
-              display:         'flex',
-              alignItems:      'center',
-              justifyContent:  'center',
-              flexShrink:      0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
               // Pulse only while offline; stop during recovery phases
               animation: isOffline
                 ? 'aeris-offline-pulse 2.4s ease-in-out infinite'
@@ -143,15 +143,14 @@ export default function OfflineOverlay() {
                 <Title
                   order={2}
                   style={{
-                    color:        isDark ? theme.colors.gray[2] : theme.colors.dark[7],
+                    color: isDark ? theme.colors.gray[2] : theme.colors.dark[7],
                     marginBottom: rem(8),
                   }}
                 >
                   You are currently offline.
                 </Title>
                 <Text fz="sm" style={{ color: dimmed }}>
-                  Check your network connection. AERIS will reconnect
-                  automatically once you're back online.
+                  Unable to process your request right now. Please check your connection and try again.
                 </Text>
               </>
             )}
@@ -172,7 +171,7 @@ export default function OfflineOverlay() {
                 <Title
                   order={2}
                   style={{
-                    color:        isDark ? theme.colors.gray[2] : theme.colors.dark[7],
+                    color: isDark ? theme.colors.gray[2] : theme.colors.dark[7],
                     marginBottom: rem(8),
                   }}
                 >
@@ -211,20 +210,20 @@ export default function OfflineOverlay() {
           {isJustBack && !IS_ELECTRON && (
             <Box
               style={{
-                width:           rem(200),
-                height:          rem(3),
-                borderRadius:    rem(2),
+                width: rem(200),
+                height: rem(3),
+                borderRadius: rem(2),
                 backgroundColor: isDark ? theme.colors.dark[5] : theme.colors.gray[2],
-                overflow:        'hidden',
+                overflow: 'hidden',
               }}
             >
               <Box
                 style={{
-                  height:          '100%',
+                  height: '100%',
                   backgroundColor: successClr,
-                  borderRadius:    rem(2),
+                  borderRadius: rem(2),
                   // Duration matches BACK_ONLINE_MSG_DURATION in the hook (1600 ms)
-                  animation:       'aeris-back-progress 1600ms linear forwards',
+                  animation: 'aeris-back-progress 1600ms linear forwards',
                 }}
               />
             </Box>
