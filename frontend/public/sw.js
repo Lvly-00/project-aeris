@@ -15,11 +15,12 @@
 // Bump this whenever the API origin or app shell changes. Old caches are
 // deleted in activate(), so clients stop serving stale bundles/HTML that may
 // still point at a retired backend.
-const CACHE_NAME = 'aeris-static-v6';
+const CACHE_NAME = 'aeris-static-v7';
 
 const APP_SHELL = [
   '/',
   '/pwa',
+  '/pwa/',
   '/manifest.webmanifest',
   '/index.html',
   '/offline.html',
@@ -42,7 +43,10 @@ const APP_SHELL = [
   '/splash/splash-1536x2048.png',
 ];
 
-const BYPASS_PREFIXES = ['/api/', '/ws/', '/ai/', '/media/', '/admin/'];
+// NOTE: do not add `/admin/` here — it is an SPA route (/admin/dashboard,
+// /admin/incidents/...), not a backend endpoint. Bypassing it prevented the
+// installed app from navigating to the admin area while offline.
+const BYPASS_PREFIXES = ['/api/', '/ws/', '/ai/', '/media/'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

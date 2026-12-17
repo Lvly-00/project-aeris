@@ -154,7 +154,7 @@ export function NotificationsModal({
       header={
         <>
           <NotificationHeader onClose={onClose} />
-          <Box px={MODAL_PADDING_X} pt="md" style={{ flexShrink: 0 }}>
+          <Box px={MODAL_PADDING_X} pt="md" pb="sm" style={{ flexShrink: 0 }}>
             <NotificationToolbar
               unreadCount={unreadCount}
               total={items.length}

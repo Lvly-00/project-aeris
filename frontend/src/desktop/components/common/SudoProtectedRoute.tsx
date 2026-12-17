@@ -12,14 +12,14 @@ export function SudoProtectedRoute({ children }: { children: React.ReactNode }) 
 
   // 1. Not logged in?
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    return <Navigate to="/desktop/login" state={{ from: location }} replace />;
   }
 
   // 2. Not in Chief (Admin) view?
   // Profile/Settings/Accounts/Audit are Chief-only. This also covers non-chief
   // roles, where viewMode is always 'Operator'.
   if (user && viewMode !== 'Admin') {
-    return <Navigate to="/unauthorized" replace />;
+    return <Navigate to="/desktop/unauthorized" replace />;
   }
 
   return <>{children}</>;

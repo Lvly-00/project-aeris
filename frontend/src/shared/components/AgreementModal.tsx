@@ -91,7 +91,7 @@ export default function AgreementModal({ opened, onAgree, onDecline }: Agreement
 
           <Stack gap="md" p="xl">
             <Checkbox
-              radius="xl"
+              radius="md"
               size="md"
               color="orange"
               checked={termsChecked}
@@ -103,7 +103,7 @@ export default function AgreementModal({ opened, onAgree, onDecline }: Agreement
               }
             />
             <Checkbox
-              radius="xl"
+              radius="md"
               size="md"
               color="orange"
               checked={privacyChecked}
@@ -118,7 +118,7 @@ export default function AgreementModal({ opened, onAgree, onDecline }: Agreement
             <Divider />
 
             <Checkbox
-              radius="xl"
+              radius="md"
               size="md"
               color="orange"
               checked={allChecked}

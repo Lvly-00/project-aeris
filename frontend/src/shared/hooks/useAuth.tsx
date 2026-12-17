@@ -144,7 +144,8 @@ export function AuthProvider({
     // If credentials are wrong, this throws.
     // The LoginPage will catch the error.
     const deviceId = await getDeviceId();
-    const response = await authAPI.login({ ...data, device_id: deviceId });
+    const client = window.location.pathname.startsWith('/desktop') ? 'desktop' : 'pwa';
+    const response = await authAPI.login({ ...data, device_id: deviceId, client });
 
     // FR-2F-007 — If 2FA is required, do NOT set tokens yet.
     // Return the flag so the Login page can show the VerificationCodeModal.
@@ -177,7 +178,8 @@ export function AuthProvider({
 
   const verify2FALogin = async (email: string, code: string, remember?: boolean) => {
     const deviceId = await getDeviceId();
-    const response = await authAPI.verify2FALogin(email, code, deviceId, remember);
+    const client = window.location.pathname.startsWith('/desktop') ? 'desktop' : 'pwa';
+    const response = await authAPI.verify2FALogin(email, code, deviceId, remember, client);
     setAccessToken(response.data.access);
     setViewMode('Operator');
     // Same pattern: fetch profile separately after storing tokens.

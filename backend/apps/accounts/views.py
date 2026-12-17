@@ -499,6 +499,22 @@ class UserViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_403_FORBIDDEN,
             )
 
+        # Desktop app is restricted to CCTV Chief accounts only. Block before
+        # sending a 2FA code or issuing tokens so non-chief accounts cannot
+        # authenticate on desktop at all.
+        client = (request.data.get("client") or "").strip().lower()
+        if client == "desktop" and not user.is_admin():
+            _audit_action(
+                user,
+                request,
+                AuditLog.Action.LOGIN_FAILED,
+                {"reason": "desktop_role_not_allowed", "role": user.role_name},
+            )
+            return Response(
+                {"detail": "Desktop access is for CCTV Chief accounts only. Please use the mobile app to sign in."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         # FR-2F-007 — If 2FA is enabled, check if this is a trusted device.
         # Only require 2FA on new/unrecognized devices.
         if user.two_factor_enabled:
@@ -984,6 +1000,20 @@ class UserViewSet(viewsets.ModelViewSet):
                     "attempts_remaining": 0,
                 },
                 status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Desktop app is restricted to CCTV Chief accounts only.
+        client = (request.data.get("client") or "").strip().lower()
+        if client == "desktop" and not user.is_admin():
+            _audit_action(
+                user,
+                request,
+                AuditLog.Action.LOGIN_FAILED,
+                {"reason": "desktop_role_not_allowed", "phase": "2fa_verify", "role": user.role_name},
+            )
+            return Response(
+                {"detail": "Desktop access is for CCTV Chief accounts only. Please use the mobile app to sign in."},
+                status=status.HTTP_403_FORBIDDEN,
             )
 
         # Code is valid — consume it and issue tokens.

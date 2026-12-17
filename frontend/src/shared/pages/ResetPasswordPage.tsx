@@ -12,8 +12,6 @@ import {
     Modal,
     ThemeIcon,
     Anchor,
-    Image,
-    Center,
     rem,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
@@ -27,9 +25,10 @@ import { formFieldStyles, FIELD_BUTTON_HEIGHT, FIELD_BUTTON_FONT_SIZE } from '..
 import type { VerificationTimings } from '../types';
 import { useVerificationTimers } from '../components/verification/useVerificationTimers';
 import { VERIFICATION_CODE_EXPIRED_MESSAGE } from '../components/verification/verificationMeta';
+import PwaAuthShell from '../components/PwaAuthShell';
 
 /**
- * Step 3 of the forgot-password flow G�� set a new password.
+ * Step 3 of the forgot-password flow — set a new password.
  * Standalone page shared by PWA & Desktop (`?app=` decides the return login).
  * Requires `state.email` (+ optional code) from VerificationCodePage.
  */
@@ -103,22 +102,27 @@ export default function ResetPasswordPage() {
     }, [successOpened, backToLogin]);
 
     if (!email || !code) {
-        // Direct access without completing steps 1G��2
+        // Direct access without completing steps 1–2
         return <Navigate to={`/forgot-password?app=${app}`} replace />;
     }
 
     const isPwa = app === 'pwa';
 
     const cardContent = (
-        <Stack align="center" gap="md" h="100%" justify="space-between">
-            <Stack align="center" gap="md" w="100%">
+        <Stack
+            align="center"
+            gap={isPwa ? 'clamp(12px, 3.8vw, 18px)' : 'md'}
+            h="100%"
+            justify="space-between"
+        >
+            <Stack align="center" gap={isPwa ? 'clamp(10px, 3.2vw, 16px)' : 'md'} w="100%">
                 {/* Header Icon */}
                 <Box
                     bg="var(--mantine-color-orange-light)"
                     style={{
                         borderRadius: '50%',
-                        width: isPwa ? rem(72) : rem(86),
-                        height: isPwa ? rem(72) : rem(86),
+                        width: isPwa ? 'clamp(60px, 18vw, 76px)' : rem(86),
+                        height: isPwa ? 'clamp(60px, 18vw, 76px)' : rem(86),
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
@@ -127,11 +131,11 @@ export default function ResetPasswordPage() {
                     <Key width={isPwa ? 32 : 38} height={isPwa ? 32 : 38} color="var(--mantine-color-orange-6)" strokeWidth={2} />
                 </Box>
 
-                <Title order={3} fw={700} ta="center">
+                <Title order={3} fw={700} ta="center" fz={isPwa ? 'clamp(19px, 5.4vw, 23px)' : undefined}>
                     Reset your Password
                 </Title>
 
-                <Text ta="center" c="dimmed" fz="sm" px={20}>
+                <Text ta="center" c="dimmed" fz={isPwa ? 'clamp(12.5px, 3.6vw, 14px)' : 'sm'} px={isPwa ? 0 : 20}>
                     Enter your new password and confirm it to reset your password.
                 </Text>
 
@@ -204,22 +208,22 @@ export default function ResetPasswordPage() {
                     <Group grow gap="sm" mt="md" w="100%" style={{ flexShrink: 0 }}>
                         <Button
                             variant="default"
-                            h={54}
+                            h={isPwa ? 'clamp(46px, 13vw, 54px)' : 54}
                             radius="md"
                             fw={600}
-                            style={{ fontSize: rem(16) }}
+                            style={{ fontSize: isPwa ? 'clamp(12px, 3.6vw, 16px)' : rem(16) }}
                             onClick={backToLogin}
                         >
                             Back to Log in
                         </Button>
                         <Button
                             type="submit"
-                            h={54}
+                            h={isPwa ? 'clamp(46px, 13vw, 54px)' : 54}
                             radius="md"
                             color="orange"
                             loading={loading}
                             disabled={expired}
-                            style={{ fontSize: rem(16), fontWeight: 700 }}
+                            style={{ fontSize: isPwa ? 'clamp(12px, 3.6vw, 16px)' : rem(16), fontWeight: 700 }}
                         >
                             Reset Password
                         </Button>
@@ -232,47 +236,10 @@ export default function ResetPasswordPage() {
     return (
         <>
             {isPwa ? (
-                /* PWA mobile bottom-sheet format (matches PWA Login) */
-                <Box
-                    style={{
-                        height: '100dvh',
-                        width: '100%',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        backgroundColor: 'var(--mantine-color-body)',
-                    }}
-                >
-                    <Box
-                        style={{
-                            height: '25%',
-                            backgroundImage: `url('/loginBG.png')`,
-                            backgroundSize: 'cover',
-                            backgroundPosition: 'center',
-                            flexShrink: 0,
-                        }}
-                    />
-                    <Paper
-                        radius="32px 32px 0 0"
-                        p="md"
-                        style={{
-                            flex: 1,
-                            marginTop: rem(-32),
-                            display: 'flex',
-                            flexDirection: 'column',
-                            zIndex: 1,
-                            overflow: 'hidden',
-                            alignItems: 'center',
-                        }}
-                    >
-                        <Stack align="center" gap="xs" pt="sm" style={{ flex: 1, width: '100%', maxWidth: rem(480) }}>
-
-                            <Center style={{ flex: 1, width: '100%', minHeight: 0 }}>
-                                <Box w="100%" h="100%">{cardContent}</Box>
-                            </Center>
-                        </Stack>
-                    </Paper>
-                </Box>
+                /* Fluid PWA shell shared with the login and forgot-password screens.
+                   The card fills the sheet so the action buttons stay reachable,
+                   and the shell scrolls internally on short phones. */
+                <PwaAuthShell centerContent={false}>{cardContent}</PwaAuthShell>
             ) : (
                 /* Desktop centered card format */
                 <Box

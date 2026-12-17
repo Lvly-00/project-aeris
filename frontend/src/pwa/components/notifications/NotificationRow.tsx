@@ -51,7 +51,7 @@ export function NotificationRow({
       w="100%"
       style={{
         display: 'block',
-        padding: `${rem(10)} ${rem(8)}`,
+        padding: `${rem(12)} ${rem(8)}`,
         borderRadius: rem(8),
         backgroundColor: active ? 'var(--mantine-color-default-hover)' : 'transparent',
         transition: 'background-color 120ms ease',

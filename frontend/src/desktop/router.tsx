@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../shared/hooks/useAuth';
 import { LoadingOverlay } from '@mantine/core';
+import { clearTokens } from '../shared/utils/tokenStorage';
 
 // Layouts & Guards
 import DesktopLayout from './components/Layout/DesktopLayout';
@@ -55,6 +57,17 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function DesktopRoleBlockedRedirect() {
+  const { setUser } = useAuth();
+
+  useEffect(() => {
+    clearTokens();
+    setUser(null);
+  }, [setUser]);
+
+  return <Navigate to="/desktop/login?blocked=role" replace />;
+}
+
 export default function DesktopRouter() {
   const { isAuthenticated, loading, user } = useAuth();
 
@@ -66,7 +79,7 @@ export default function DesktopRouter() {
   // Only CCTV Chief accounts may access the desktop app.
   // This also catches a persisted non-chief session when the desktop app reopens.
   if (isAuthenticated && user?.role !== 'CCTV Chief') {
-    return <Navigate to="/desktop/unauthorized" replace />;
+    return <DesktopRoleBlockedRedirect />;
   }
 
   return (

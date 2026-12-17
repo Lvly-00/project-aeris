@@ -205,10 +205,6 @@ export default function HistoryPage() {
                         </Menu.Target>
 
                         <Menu.Dropdown>
-                            <Menu.Label>
-                                Global Actions
-                            </Menu.Label>
-
                             <Menu.Item
                                 color="red"
                                 leftSection={<Trash  width={ 16 } height={ 16 } />}

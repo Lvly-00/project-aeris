@@ -13,9 +13,9 @@ import IncidentsPage from './pages/admin/IncidentPage';
 import IncidentDetailPage from './pages/admin/IncidentDetailPage';
 
 import HistoryPage from './pages/admin/HistoryPage';
-import MessagePage from './pages/tanod/MessagePage';
-import MessageDetailsPage from './pages/tanod/MessageDetailsPage';
-import MessageHistoryPage from './pages/tanod/MessageHistoryPage';
+import DispatchPage from './pages/tanod/DispatchPage';
+import DispatchDetailsPage from './pages/tanod/DispatchDetailsPage';
+import DispatchHistoryPage from './pages/tanod/DispatchHistoryPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 
@@ -108,10 +108,10 @@ export default function PwaRouter() {
                 }
             >
                 <Route index element={<Navigate to="messages" replace />} />
-                <Route path="messages" element={<MessagePage />} />
-                {/* <Route path="messages/:id" element={<MessageDetailsPage />} /> */}
-                <Route path="messages/:id" element={<MessageDetailsPage />} />
-                <Route path="history" element={<MessageHistoryPage />} />
+                <Route path="messages" element={<DispatchPage />} />
+                {/* <Route path="messages/:id" element={<DispatchDetailsPage />} /> */}
+                <Route path="messages/:id" element={<DispatchDetailsPage />} />
+                <Route path="history" element={<DispatchHistoryPage />} />
                 <Route path="profile" element={<ProfilePage />} />
             </Route>
 

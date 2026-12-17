@@ -1,3 +1,9 @@
+// Capture `beforeinstallprompt` before React renders — the event is one-shot
+// and can fire while the auth session is still restoring. Importing this module
+// for its side effects keeps the Android install prompt available to the login
+// button even when the event arrived before the button mounted.
+import './shared/utils/pwaInstall';
+
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -52,23 +58,25 @@ const isElectron = Boolean((window as any).electronAPI?.isDesktop);
 // built output is served by the backend/nginx, so PROD is true and the SW
 // registers normally.
 //
+// Registration starts immediately rather than on `window.load` so Android
+// Chrome sees an active service worker (a PWA install requirement) as early
+// as possible.
+//
 // For local phone testing without a production build, you can temporarily
 // change `import.meta.env.PROD` to `true` here, but revert before committing.
 if (import.meta.env.PROD && 'serviceWorker' in navigator && !isElectron) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker
-      // Always fetch the latest sw.js so a bumped CACHE_NAME takes effect
-      // promptly instead of waiting for the browser's SW HTTP cache.
-      .register('/sw.js', { updateViaCache: 'none' })
-      .then((registration) => {
-        registration.update().catch(() => {
-          /* best-effort update check */
-        });
-      })
-      .catch(() => {
-        /* SW registration is best-effort; app works without it */
+  navigator.serviceWorker
+    // Always fetch the latest sw.js so a bumped CACHE_NAME takes effect
+    // promptly instead of waiting for the browser's SW HTTP cache.
+    .register('/sw.js', { updateViaCache: 'none' })
+    .then((registration) => {
+      registration.update().catch(() => {
+        /* best-effort update check */
       });
-  });
+    })
+    .catch(() => {
+      /* SW registration is best-effort; app works without it */
+    });
 }
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

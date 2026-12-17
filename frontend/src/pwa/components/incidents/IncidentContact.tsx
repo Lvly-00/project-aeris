@@ -33,9 +33,7 @@ export const IncidentContact = ({ contacts, responder, disabled = false }: Incid
     () =>
       contacts.map((contact) => ({
         value: String(contact.id),
-        label: `${contact.name}${
-          contact.category ? ` (${contact.category})` : ''
-        } — ${contact.phone_number}`,
+        label: contact.name,
       })),
     [contacts],
   );
@@ -106,13 +104,16 @@ export const IncidentContact = ({ contacts, responder, disabled = false }: Incid
 
         <Button
           component="a"
-          href={selected ? `tel:${selected.phone_number}` : undefined}
+          href={selected && !disabled ? `tel:${selected.phone_number}` : undefined}
           color="red"
           radius="md"
           size="md"
           disabled={disabled || !selected}
           leftSection={<Phone width={16} height={16} />}
           style={{ flexShrink: 0 }}
+          onClick={(e) => {
+            if (disabled || !selected) e.preventDefault();
+          }}
         >
           Call
         </Button>

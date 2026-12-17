@@ -11,8 +11,6 @@ import {
     Box,
     Group,
     Anchor,
-    Image,
-    Center,
     rem,
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
@@ -23,6 +21,7 @@ import { getVerificationTimings } from '../components/verification/verificationM
 import { AUTH_MESSAGES } from '../utils/authErrors';
 import SuccessModal from '../components/status/SuccessModal';
 import { formFieldStyles } from '../theme/formFieldStyles';
+import PwaAuthShell from '../components/PwaAuthShell';
 
 /**
  * Step 1 of the forgot-password flow (FR-LG-003 / NFR-LG-003).
@@ -83,7 +82,7 @@ export default function ForgotPasswordPage() {
     const cardContent = (
         <Stack
             align="center"
-            gap="lg"
+            gap={isPwa ? 'clamp(14px, 4vw, 20px)' : 'lg'}
             style={{
                 width: '100%',
                 height: '100%',
@@ -95,8 +94,8 @@ export default function ForgotPasswordPage() {
                 bg="var(--mantine-color-orange-light)"
                 style={{
                     borderRadius: '50%',
-                    width: isPwa ? rem(72) : rem(86),
-                    height: isPwa ? rem(72) : rem(86),
+                    width: isPwa ? 'clamp(60px, 18vw, 76px)' : rem(86),
+                    height: isPwa ? 'clamp(60px, 18vw, 76px)' : rem(86),
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -105,11 +104,11 @@ export default function ForgotPasswordPage() {
                 <Envelope size="lg" color="var(--mantine-color-orange-6)" strokeWidth={1} />
             </Box>
 
-            <Title order={3} fw={700} ta="center">
+            <Title order={3} fw={700} ta="center" fz={isPwa ? 'clamp(19px, 5.4vw, 23px)' : undefined}>
                 Forgot Password?
             </Title>
 
-            <Text ta="center" c="dimmed" fz="sm" px={20}>
+            <Text ta="center" c="dimmed" fz={isPwa ? 'clamp(12.5px, 3.6vw, 14px)' : 'sm'} px={isPwa ? 0 : 20}>
                 Enter your email address and we'll send you a verification code to reset
                 your password.
             </Text>
@@ -152,21 +151,21 @@ export default function ForgotPasswordPage() {
                 <Group grow gap="sm" mt="md" w="100%">
                     <Button
                         variant="default"
-                        h={54}
+                        h={isPwa ? 'clamp(46px, 13vw, 54px)' : 54}
                         radius="md"
                         fw={600}
-                        style={{ fontSize: rem(16) }}
+                        style={{ fontSize: isPwa ? 'clamp(12px, 3.6vw, 16px)' : rem(16) }}
                         onClick={backToLogin}
                     >
                         Back to Log in
                     </Button>
                     <Button
                         type="submit"
-                        h={54}
+                        h={isPwa ? 'clamp(46px, 13vw, 54px)' : 54}
                         radius="md"
                         color="orange"
                         loading={loading}
-                        style={{ fontSize: rem(16), fontWeight: 700 }}
+                        style={{ fontSize: isPwa ? 'clamp(12px, 3.6vw, 16px)' : rem(16), fontWeight: 700 }}
                     >
                         Send Verification
                     </Button>
@@ -178,47 +177,8 @@ export default function ForgotPasswordPage() {
     return (
         <>
             {isPwa ? (
-                /* PWA mobile bottom-sheet format (matches PWA Login) */
-                <Box
-                    style={{
-                        height: '100dvh',
-                        width: '100%',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        backgroundColor: 'var(--mantine-color-body)',
-                    }}
-                >
-                    <Box
-                        style={{
-                            height: '25%',
-                            backgroundImage: `url('/loginBG.png')`,
-                            backgroundSize: 'cover',
-                            backgroundPosition: 'center',
-                            flexShrink: 0,
-                        }}
-                    />
-                    <Paper
-                        radius="32px 32px 0 0"
-                        p="md"
-                        style={{
-                            flex: 1,
-                            marginTop: rem(-32),
-                            display: 'flex',
-                            flexDirection: 'column',
-                            zIndex: 1,
-                            overflow: 'hidden',
-                            alignItems: 'center',
-                        }}
-                    >
-                        <Stack align="center" gap="xs" pt="sm" style={{ flex: 1, width: '100%', maxWidth: rem(480) }}>
-                          
-                            <Center style={{ flex: 1, width: '100%', minHeight: 0 }}>
-                                <Box w="100%">{cardContent}</Box>
-                            </Center>
-                        </Stack>
-                    </Paper>
-                </Box>
+                /* Fluid PWA shell shared with the login and reset screens */
+                <PwaAuthShell>{cardContent}</PwaAuthShell>
             ) : (
                 /* Desktop centered card format */
                 <Box

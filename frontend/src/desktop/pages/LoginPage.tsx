@@ -30,7 +30,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const isDark = useComputedColorScheme('light') === 'dark';
-  const { login, verify2FALogin, setUser, user } = useAuth();
+  const { login, verify2FALogin, setUser } = useAuth();
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [twoFAOpen, setTwoFAOpen] = useState(false);
@@ -57,6 +57,8 @@ export default function LoginPage() {
 
   // Session expired after token refresh failure (interceptor adds ?expired=1)
   const sessionExpired = searchParams.get('expired') === '1';
+  // Non-chief account attempted desktop access (blocked by router guard).
+  const blockedByRole = searchParams.get('blocked') === 'role';
 
   const form = useForm({
     initialValues: {
@@ -217,14 +219,14 @@ export default function LoginPage() {
                 </Anchor>
               </Group>
 
-              {(error || sessionExpired) && (
+              {(error || sessionExpired || blockedByRole) && (
                 <Alert
                   icon={<InfoCircle width={16} height={16} />}
-                  color={sessionExpired && !error ? 'orange' : 'red'}
+                  color={sessionExpired && !error && !blockedByRole ? 'orange' : 'red'}
                   variant="light"
                   radius="md"
                 >
-                  {error || AUTH_MESSAGES.SESSION_EXPIRED}
+                  {error || (blockedByRole ? AUTH_MESSAGES.DESKTOP_OPERATOR_BLOCKED : AUTH_MESSAGES.SESSION_EXPIRED)}
                 </Alert>
               )}
 
@@ -261,14 +263,9 @@ export default function LoginPage() {
           await verify2FALogin(twoFAEmail, code, rememberMe);
         }}
         onVerified={() => {
-          if (user?.role !== 'CCTV Chief') {
-            clearTokens();
-            setUser(null);
-            setTwoFAOpen(false);
-            setError(AUTH_MESSAGES.DESKTOP_OPERATOR_BLOCKED);
-            return;
-          }
-          // verify2FALogin() already called setUser() — router handles redirect.
+          // verify2FALogin() already stored the session and setUser().
+          // The router redirects authenticated chiefs to /desktop/cameras, and
+          // non-chief desktop logins are rejected by the backend before this runs.
         }}
         title="Verify it's you"
         subtitle="You're verified. Redirecting you now."

@@ -1,8 +1,7 @@
-import { ActionIcon, Badge, Group, Menu, Stack, Text, Title, rem } from '@mantine/core';
+import { ActionIcon, Group, Menu, Stack, Text, Title, rem } from '@mantine/core';
 import { DotsVerticalRounded, Trash } from '@boxicons/react';
 
 interface MessageListHeaderProps {
-  unreadCount: number;
   /** Opens delete mode; omitted while selection is already active. */
   onDeleteClick?: () => void;
   deleteDisabled?: boolean;
@@ -13,7 +12,6 @@ interface MessageListHeaderProps {
  * supporting copy, and the vertical-dots actions menu on the right.
  */
 export function MessageListHeader({
-  unreadCount,
   onDeleteClick,
   deleteDisabled = false,
 }: MessageListHeaderProps) {
@@ -27,24 +25,10 @@ export function MessageListHeader({
           lh={1.15}
           style={{ letterSpacing: rem(-1) }}
         >
-          Messages
+          Dispatch
         </Title>
 
         <Group gap={rem(6)} wrap="nowrap">
-          {unreadCount > 0 && (
-            <Badge
-              size="sm"
-              variant="light"
-              color="orange"
-              radius="sm"
-              tt="none"
-              aria-live="polite"
-              styles={{ label: { fontWeight: 700 } }}
-            >
-              {unreadCount} unread
-            </Badge>
-          )}
-
           {onDeleteClick && (
             <Menu shadow="md" width={200} position="bottom-end">
               <Menu.Target>
@@ -65,7 +49,7 @@ export function MessageListHeader({
                   disabled={deleteDisabled}
                   onClick={onDeleteClick}
                 >
-                  Delete Messages
+                  Delete Dispatch
                 </Menu.Item>
               </Menu.Dropdown>
             </Menu>

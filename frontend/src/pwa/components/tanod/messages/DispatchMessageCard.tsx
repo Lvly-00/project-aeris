@@ -71,7 +71,7 @@ export function DispatchMessageCard({
             style={{
               display: 'block',
               width: rem(64),
-              height: rem(64),
+              height: rem(88),
               flexShrink: 0,
               objectFit: 'cover',
               borderRadius: rem(12),
@@ -81,7 +81,7 @@ export function DispatchMessageCard({
         ) : (
           <ImagePlaceholder
             width={64}
-            height={64}
+            height={88}
             radius={12}
             iconSize={28}
             background="var(--mantine-color-orange-light)"

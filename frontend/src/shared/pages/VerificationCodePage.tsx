@@ -35,7 +35,7 @@ import {
 } from '../components/verification/verificationMeta';
 
 /**
- * Step 2 of the forgot-password flow ΓÇö 6-digit verification code entry.
+ * Step 2 of the forgot-password flow — 6-digit verification code entry.
  * Standalone page shared by PWA & Desktop (`?app=` decides the return login).
  * Requires `state.email` from ForgotPasswordPage; redirects back otherwise.
  */

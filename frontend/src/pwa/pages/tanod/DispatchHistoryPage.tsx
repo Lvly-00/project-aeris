@@ -69,7 +69,7 @@ function HistoryMessageCard({ message }: { message: DispatchMessage }) {
     );
 }
 
-export default function MessageHistoryPage() {
+export default function DispatchHistoryPage() {
     const queryClient = useQueryClient();
 
     const [filter, setFilter] = useState<TypeFilter>('all');
@@ -190,14 +190,14 @@ export default function MessageHistoryPage() {
                                     disabled={visible.length === 0}
                                     onClick={() => setSelectMode(true)}
                                 >
-                                    Delete Messages
+                                    Delete Dispatch
                                 </Menu.Item>
                             </Menu.Dropdown>
                         </Menu>
                     )}
                 </Group>
                 <Text c="dimmed" fz="md" fw={400}>
-                    Messages from resolved incidents.
+                    Dispatch messages from resolved incidents.
                 </Text>
             </Stack>
 
@@ -259,7 +259,7 @@ export default function MessageHistoryPage() {
                             </ThemeIcon>
                             <Text fw={700} fz={rem(17)}>No history found</Text>
                             <Text size="sm" c="dimmed" maw={260} lh={1.5}>
-                                {filter === 'all' ? 'Messages from resolved incidents will appear here.' : `No ${FILTER_OPTIONS.find((o) => o.value === filter)?.label.toLowerCase()} messages found.`}
+                                {filter === 'all' ? 'Dispatch messages from resolved incidents will appear here.' : `No ${FILTER_OPTIONS.find((o) => o.value === filter)?.label.toLowerCase()} dispatch messages found.`}
                             </Text>
                         </Stack>
                     </Paper>
@@ -296,13 +296,13 @@ export default function MessageHistoryPage() {
                 onClose={() => setDeleteOpened(false)}
                 onConfirm={handleDeleteSelected}
                 loading={deleting}
-                title={selectedIds.length === 1 ? 'Delete Message' : 'Delete Messages'}
+                title={selectedIds.length === 1 ? 'Delete Dispatch' : 'Delete Dispatches'}
                 description={
                     selectedIds.length === 1 ? (
                         <>
                             Are you sure you want to delete{' '}
                             <Text span fw={600} c="var(--mantine-color-text)">
-                                {selectedMessages[0]?.title ?? 'this message'}
+                                {selectedMessages[0]?.title ?? 'this dispatch'}
                             </Text>
                             ? This action cannot be undone.
                         </>
@@ -310,15 +310,15 @@ export default function MessageHistoryPage() {
                         <>
                             Delete{' '}
                             <Text span fw={600} c="var(--mantine-color-text)">
-                                {selectedIds.length} selected messages
+                                {selectedIds.length} selected dispatches
                             </Text>
                             ? This action cannot be undone.
                         </>
                     )
                 }
                 items={selectedMessages.map((m) => m.title)}
-                noun="Message"
-                listTitle="Messages to be deleted"
+                noun="Dispatch"
+                listTitle="Dispatches to be deleted"
                 confirmLabel={`Delete (${selectedIds.length})`}
             />
         </Container>

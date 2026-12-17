@@ -26,7 +26,7 @@ import { DeleteConfirmModal } from '../../components/commons/DeleteConfirmModal'
 const VIEWPORT_BAND =
   'calc(100dvh - var(--app-shell-header-offset, 70px) - var(--app-shell-footer-offset, 85px))';
 
-export default function MessagesPage() {
+export default function DispatchPage() {
   const queryClient = useQueryClient();
 
   const [selectMode, setSelectMode] = useState(false);
@@ -62,8 +62,6 @@ export default function MessagesPage() {
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
       );
   }, [data]);
-
-  const unreadCount = messages.filter((message) => !message.is_read).length;
 
   const allSelected = messages.length > 0 && selectedIds.length === messages.length;
   const someSelected = selectedIds.length > 0 && selectedIds.length < messages.length;
@@ -127,7 +125,6 @@ export default function MessagesPage() {
       }}
     >
       <MessageListHeader
-        unreadCount={unreadCount}
         onDeleteClick={selectMode ? undefined : () => setSelectMode(true)}
         deleteDisabled={messages.length === 0}
       />
@@ -208,13 +205,13 @@ export default function MessagesPage() {
         onClose={() => setDeleteOpened(false)}
         onConfirm={handleDeleteSelected}
         loading={deleting}
-        title={selectedIds.length === 1 ? 'Delete Message' : 'Delete Messages'}
+        title={selectedIds.length === 1 ? 'Delete Dispatch' : 'Delete Dispatches'}
         description={
           selectedIds.length === 1 ? (
             <>
               Are you sure you want to delete{' '}
               <Text span fw={600} c="var(--mantine-color-text)">
-                {selectedMessages[0]?.title ?? 'this message'}
+                {selectedMessages[0]?.title ?? 'this dispatch'}
               </Text>
               ? This action cannot be undone.
             </>
@@ -222,15 +219,15 @@ export default function MessagesPage() {
             <>
               Delete{' '}
               <Text span fw={600} c="var(--mantine-color-text)">
-                {selectedIds.length} selected messages
+                {selectedIds.length} selected dispatches
               </Text>
               ? This action cannot be undone.
             </>
           )
         }
         items={selectedMessages.map((message) => message.title)}
-        noun="Message"
-        listTitle="Messages to be deleted"
+        noun="Dispatch"
+        listTitle="Dispatches to be deleted"
         confirmLabel={`Delete (${selectedIds.length})`}
       />
     </Container>

@@ -16,7 +16,7 @@ export default function UnauthorizedPage() {
   const navigate = useNavigate();
 
   const handleReturn = () => {
-    navigate('/cameras');
+    navigate('/desktop/cameras');
   };
 
   return (

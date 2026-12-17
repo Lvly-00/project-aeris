@@ -29,7 +29,7 @@ function NotificationListSkeleton() {
           gap={rem(12)}
           wrap="nowrap"
           align="flex-start"
-          p={`${rem(10)} ${rem(8)}`}
+          p={`${rem(12)} ${rem(8)}`}
         >
           <Skeleton h={44} w={44} radius={8} />
           <Stack gap={rem(7)} style={{ flex: 1 }}>
@@ -79,10 +79,10 @@ export function NotificationList({
       ) : items.length === 0 ? (
         <NotificationListEmpty />
       ) : (
-        <Stack gap="md">
+        <Stack gap="lg">
           {groupByDay(items).map((group) => (
             <Box key={group.key}>
-              <Text fz={rem(12)} fw={600} c="dimmed" mb={rem(2)} pl={rem(8)}>
+              <Text fz={rem(12)} fw={600} c="dimmed" mb={rem(8)} pl={rem(8)}>
                 {group.label}
               </Text>
               <Stack gap={0}>

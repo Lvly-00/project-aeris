@@ -30,7 +30,7 @@ interface MessageResponse {
   data: DispatchMessage;
 }
 
-export default function MessageDetailsPage() {
+export default function DispatchDetailsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { id } = useParams<{ id: string }>();

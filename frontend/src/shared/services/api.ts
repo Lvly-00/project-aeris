@@ -213,8 +213,8 @@ api.interceptors.response.use(
 export const authAPI = {
   login: (data: { email: string; password: string; device_id?: string }) =>
     api.post('/accounts/login/', data),
-  verify2FALogin: (email: string, code: string, device_id?: string, remember?: boolean) =>
-    api.post('/accounts/login-verify-2fa/', { email, code, device_id, remember }),
+  verify2FALogin: (email: string, code: string, device_id?: string, remember?: boolean, client?: string) =>
+    api.post('/accounts/login-verify-2fa/', { email, code, device_id, remember, client }),
   // Bounded so an unreachable/slow backend cannot leave the sign-out
   // confirmation spinning forever. The refresh cookie is sent automatically
   // by `api` (withCredentials), so the body can be empty.
