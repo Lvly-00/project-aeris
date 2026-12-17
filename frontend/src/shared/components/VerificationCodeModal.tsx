@@ -81,6 +81,7 @@ export default function VerificationCodeModal({
   const attemptsKey = `${attemptsScope}:${email.toLowerCase()}`;
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(!codeSentOnOpen);
   const [resending, setResending] = useState(false);
@@ -147,6 +148,7 @@ export default function VerificationCodeModal({
 
     setCode('');
     setError('');
+    setNotice('');
     setRetryUntil(null);
     setLoading(false);
     setResending(false);
@@ -189,7 +191,6 @@ export default function VerificationCodeModal({
        check the server deadline rather than the last rendered value. */
     if ((secondsUntil(timings?.resend_available_at) ?? 0) > 0 || resendingRef.current) return;
     resendingRef.current = true;
-    setError('');
     setResending(true);
     try {
       const payload = await onSendCode();
@@ -198,6 +199,8 @@ export default function VerificationCodeModal({
       setRetryUntil(null);
       setAttemptsRemaining(resetAttemptsRemaining(attemptsKey, nextTimings?.expires_at));
       setTimings(nextTimings);
+      setError('');
+      setNotice('A new verification code has been sent to your registered email address.');
     } catch (err: any) {
       const rawRetry = Number(err?.response?.data?.retry_after);
       const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0 ? rawRetry : 0;
@@ -207,8 +210,10 @@ export default function VerificationCodeModal({
         : '';
       if (retryDeadline !== null) {
         setRetryUntil(retryDeadline);
+        setNotice('');
         setError(serverDetail || formatRetryMessage(retryAfter));
       } else {
+        setNotice('');
         setError(serverDetail || 'We could not send a new code. Please try again.');
       }
       /* No new code was issued, so keep the original expiry and allow another
@@ -223,10 +228,8 @@ export default function VerificationCodeModal({
     }
   };
 
-  /* Finishing the retry countdown means the old code is exhausted. Request a
-     new one so the code and the remaining-attempt count both start over. */
-  const resendRef = useRef(handleResend);
-  resendRef.current = handleResend;
+  /* When the lockout countdown ends, allow the user to request a new code.
+     The exhausted code stays invalid; resend rules/cooldown still apply. */
   const handledRetryRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -235,18 +238,12 @@ export default function VerificationCodeModal({
     handledRetryRef.current = retryUntil;
     setRetryUntil(null);
     setCode('');
-    setError('');
-    if (!resendable) {
-      // Login 2FA cannot issue another code without the password.
-      onClose();
-      return;
-    }
-    resendRef.current();
-  }, [retryUntil, retrySeconds, resendable, onClose]);
+  }, [retryUntil, retrySeconds]);
 
   const handleVerify = async () => {
-    setError('');
+    if (retryUntil !== null && retrySeconds > 0) return;
     if (!code || code.length < 6) {
+      setNotice('');
       setError('Enter the 6-digit verification code.');
       return;
     }
@@ -368,6 +365,7 @@ export default function VerificationCodeModal({
               onResend={handleResend}
               resendable={resendable}
               attemptsRemaining={attemptsRemaining}
+              notice={notice}
             />
           )}
         </Box>
@@ -406,7 +404,7 @@ export default function VerificationCodeModal({
             color="orange"
             fw={700}
             loading={loading || continuing}
-            disabled={continuing || (!verified && (sending || countdown <= 0 || code.length < 6))}
+            disabled={continuing || (!verified && (sending || countdown <= 0 || code.length < 6 || (retryUntil !== null && retrySeconds > 0)))}
             onClick={verified ? finishVerification : handleVerify}
           >
             {verified ? 'Continue' : verifyLabel}

@@ -55,6 +55,7 @@ export default function VerificationCodePage() {
 
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
   const [timings, setTimings] = useState<VerificationTimings | null>(
@@ -72,7 +73,6 @@ export default function VerificationCodePage() {
     /* Read the deadline now instead of the last rendered tick: the retry
        countdown can reach zero slightly before resendTimer refreshes. */
     if ((secondsUntil(timings?.resend_available_at) ?? 0) > 0 || !email || resending) return;
-    setError('');
     setResending(true);
     try {
       const response = await authAPI.requestPasswordReset(email);
@@ -81,6 +81,8 @@ export default function VerificationCodePage() {
       setRetryUntil(null);
       setAttemptsRemaining(resetAttemptsRemaining(attemptsKey, nextTimings?.expires_at));
       setTimings(nextTimings);
+      setError('');
+      setNotice('A new verification code has been sent to your registered email address.');
     } catch (err: any) {
       const rawRetry = Number(err?.response?.data?.retry_after);
       const retryAfter = Number.isFinite(rawRetry) && rawRetry > 0 ? rawRetry : 0;
@@ -90,8 +92,10 @@ export default function VerificationCodePage() {
         : '';
       if (retryDeadline !== null) {
         setRetryUntil(retryDeadline);
+        setNotice('');
         setError(serverDetail || formatRetryMessage(retryAfter));
       } else {
+        setNotice('');
         setError(serverDetail || 'Could not resend the code. Please try again.');
       }
       /* Keep the original expiry, but allow another try as soon as the retry
@@ -105,10 +109,8 @@ export default function VerificationCodePage() {
     }
   };
 
-  /* When the retry countdown finishes, issue a fresh code: the old one is
-     exhausted server-side, so both the code and its attempt budget must reset. */
-  const resendRef = useRef(handleResend);
-  resendRef.current = handleResend;
+  /* When the lockout countdown ends, allow the user to request a new code.
+     The exhausted code stays invalid; resend rules/cooldown still apply. */
   const handledRetryRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -117,17 +119,17 @@ export default function VerificationCodePage() {
     handledRetryRef.current = retryUntil;
     setRetryUntil(null);
     setCode('');
-    setError('');
-    resendRef.current();
   }, [retryUntil, retrySeconds]);
 
   const handleVerifyCode = async () => {
-    setError('');
+    if (retryUntil !== null && retrySeconds > 0) return;
     if (code.length < 6) {
+      setNotice('');
       setError('Enter the 6-digit verification code.');
       return;
     }
     if ((secondsUntil(timings?.expires_at) ?? 0) <= 0) {
+      setNotice('');
       setError(VERIFICATION_CODE_EXPIRED_MESSAGE);
       return;
     }
@@ -234,6 +236,7 @@ export default function VerificationCodePage() {
           resendable
           attemptsRemaining={attemptsRemaining}
           showCountdown={false}
+          notice={notice}
         />
       </Box>
 
@@ -255,7 +258,7 @@ export default function VerificationCodePage() {
           fw={700}
           fz={FIELD_BUTTON_FONT_SIZE}
           loading={loading}
-          disabled={code.length < 6 || expired}
+          disabled={code.length < 6 || expired || (retryUntil !== null && retrySeconds > 0)}
           onClick={handleVerifyCode}
         >
           Continue

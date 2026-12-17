@@ -19,17 +19,14 @@ export const VERIFICATION_CODE_EXPIRED_MESSAGE = (
   'This verification code has expired. Request a new code to continue.'
 );
 /** Mirrors the backend's retry window for exhausted codes and rate limits. */
-export const VERIFICATION_RETRY_SECONDS = 60;
+export const VERIFICATION_RETRY_SECONDS = 10 * 60;
 export const VERIFICATION_ATTEMPTS_RETRY_MESSAGE = (
-  'Too many verification attempts. Please try again in {seconds} seconds.'
+  'Too many verification attempts. Please try again later.'
 );
 
 /** The server supplies the seconds; the UI refreshes this text every tick. */
-export function formatRetryMessage(seconds: number): string {
-  return VERIFICATION_ATTEMPTS_RETRY_MESSAGE.replace(
-    '{seconds}',
-    String(Math.max(0, Math.floor(seconds))),
-  );
+export function formatRetryMessage(_seconds: number): string {
+  return VERIFICATION_ATTEMPTS_RETRY_MESSAGE;
 }
 
 /**

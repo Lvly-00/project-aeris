@@ -26,6 +26,8 @@ interface VerificationCodeFormProps {
   attemptsRemaining?: number;
   /** When false, hide the live countdown (expired messages still appear). */
   showCountdown?: boolean;
+  /** Informational notice (e.g. code resent). */
+  notice?: string;
 }
 
 /**
@@ -45,6 +47,7 @@ export function VerificationCodeForm({
   resendable,
   attemptsRemaining = MAX_VERIFICATION_ATTEMPTS,
   showCountdown = true,
+  notice = '',
 }: VerificationCodeFormProps) {
   const { isDark, accent } = useModalAccent();
   const expired = countdown <= 0;
@@ -192,6 +195,19 @@ export function VerificationCodeForm({
           styles={{ message: { fontSize: rem(13), lineHeight: 1.5 } }}
         >
           {VERIFICATION_CODE_EXPIRED_MESSAGE}
+        </Alert>
+      ) : notice ? (
+        <Alert
+          id="verification-help"
+          variant="light"
+          color="green"
+          radius="md"
+          w="100%"
+          icon={<InfoCircle width={18} height={18} />}
+          aria-live="polite"
+          styles={{ message: { fontSize: rem(13), lineHeight: 1.5 } }}
+        >
+          {notice}
         </Alert>
       ) : (
         <Box

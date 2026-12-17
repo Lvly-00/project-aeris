@@ -61,9 +61,9 @@ VERIFICATION_CODE_EXPIRED_MESSAGE = (
     "This verification code has expired. Request a new code to continue."
 )
 # Both exhausted codes and rate limits use a live, server-driven countdown.
-VERIFICATION_ATTEMPTS_RETRY_SECONDS = 60
+VERIFICATION_ATTEMPTS_RETRY_SECONDS = 10 * 60
 VERIFICATION_ATTEMPTS_RETRY_MESSAGE = (
-    "Too many verification attempts. Please try again in {seconds} seconds."
+    "Too many verification attempts. Please try again later."
 )
 
 
@@ -76,9 +76,7 @@ def get_client_ip(request) -> str:
 
 
 def _retry_message(seconds: float = VERIFICATION_ATTEMPTS_RETRY_SECONDS) -> str:
-    return VERIFICATION_ATTEMPTS_RETRY_MESSAGE.format(
-        seconds=max(1, math.ceil(seconds))
-    )
+    return VERIFICATION_ATTEMPTS_RETRY_MESSAGE
 
 
 def _too_many_attempts_data(
