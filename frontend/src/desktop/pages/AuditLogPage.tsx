@@ -114,7 +114,7 @@ export default function AuditLogPage() {
                 {isLoading ? (
                   <SkeletonTableRows columns={[220, 175, 110, 190, 135]} rows={8} />
                 ) : !data?.results.length ? (
-                  <Table.Tr><Table.Td colSpan={7}><Center py="xl"><Text c="dimmed">No audit logs found.</Text></Center></Table.Td></Table.Tr>
+                  <Table.Tr><Table.Td colSpan={7}><Center py="xl"><Text c="dimmed">No audit records match the selected search or filters.</Text></Center></Table.Td></Table.Tr>
                 ) : data.results.map((log) => (
                   <Table.Tr key={log.id}>
                     <Table.Td style={{ width: 220, maxWidth: 220 }}>
