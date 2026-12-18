@@ -43,6 +43,7 @@ class User(AbstractUser):
 
     email = models.EmailField(unique=True)
     created_at = models.DateTimeField(default=timezone.now)
+    deactivated_at = models.DateTimeField(null=True, blank=True)
 
     role = models.ForeignKey(
         "lookups.Role",

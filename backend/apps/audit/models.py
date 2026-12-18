@@ -23,6 +23,7 @@ class AuditLog(models.Model):
         CAMERA_DELETED = "Camera_Deleted", "Camera Deleted"
         USER_CREATED = "User_Created", "User Created"
         USER_UPDATED = "User_Updated", "User Updated"
+        USER_DELETED = "User_Deleted", "User Deleted"
         USER_DEACTIVATED = "User_Deactivated", "User Deactivated"
         AI_CONFIG_CHANGED = "AI_Config_Changed", "AI Configuration Changed"
         SETTINGS_CHANGED = "Settings_Changed", "Settings Changed"

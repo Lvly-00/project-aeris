@@ -10,6 +10,7 @@ export interface User {
   full_name?: string;
   is_active: boolean;
   created_at: string;
+  last_login?: string | null;
   profile_picture?: string | null;
   two_factor_enabled: boolean;
   receive_notifications: boolean;

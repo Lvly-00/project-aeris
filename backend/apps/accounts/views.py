@@ -601,6 +601,27 @@ class UserViewSet(viewsets.ModelViewSet):
         if user == request.user:
             return Response({"error": "Cannot delete yourself"}, status=status.HTTP_400_BAD_REQUEST)
 
+        # CCTV Chief accounts can only be deleted after 30 days of inactivity
+        # (based on last login, or account creation when never logged in) to
+        # prevent accidental lockout/removal.
+        if user.is_admin():
+            inactive_cutoff = timezone.now() - timedelta(days=30)
+            last_activity = user.last_login or user.created_at
+            if last_activity is None or last_activity > inactive_cutoff:
+                return Response(
+                    {"error": "CCTV Chief accounts can only be deleted after 30 days of inactivity."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            other_active_chiefs = User.objects.filter(
+                role__name="CCTV Chief", is_active=True
+            ).exclude(pk=user.pk).exists()
+            if not other_active_chiefs:
+                return Response(
+                    {"error": "Cannot delete the last active CCTV Chief account."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
         original_email = user.email
         user.is_active = False
         # Free the original email so it can be re-registered, while keeping
@@ -614,8 +635,8 @@ class UserViewSet(viewsets.ModelViewSet):
         _audit_action(
             request.user,
             request,
-            AuditLog.Action.USER_DEACTIVATED,
-            {"deactivated_user": original_email},
+            AuditLog.Action.USER_DELETED,
+            {"deleted_user": original_email},
             resource_id=user.id,
             resource_type="User",
         )

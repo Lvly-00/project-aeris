@@ -238,9 +238,14 @@ export default function UserManagement() {
             const succeeded = results.length - failed;
 
             if (failed > 0 && failed === results.length) {
+                const firstError = (results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined)?.reason;
+                const message = extractAccountError(
+                    firstError,
+                    'None of the selected accounts could be deleted.'
+                );
                 notifications.show({
                     title: 'Bulk Delete Failed',
-                    message: 'None of the selected accounts could be deleted. Please check permissions.',
+                    message,
                     color: 'red',
                 });
                 return;
@@ -273,6 +278,19 @@ export default function UserManagement() {
             setLoading(false);
         }
     };
+
+    const isChiefDeleteBlocked = (user: any) => {
+        const role = user.role_display || user.role;
+        if (role !== 'CCTV Chief') return false;
+        const lastActivity = user.last_login || user.created_at;
+        if (!lastActivity) return true;
+        const cutoff = Date.now() - 30 * 24 * 60 * 60 * 1000;
+        return new Date(lastActivity).getTime() > cutoff;
+    };
+
+    const selectedBlockedChief = users.some(
+        (u) => selectedIds.includes(u.id) && isChiefDeleteBlocked(u)
+    );
 
     return (
         <Container fluid p="sm" style={{ minHeight: '100vh', backgroundColor: 'var(--mantine-color-body)' }}>
@@ -508,15 +526,24 @@ export default function UserManagement() {
                         onChange={(e) => setSearchQuery(e.currentTarget.value)}
                     />
                     {selectedIds.length > 0 && (
-                        <Button
-                            color="red"
-                            variant="light"
-                            radius="md"
-                            leftSection={<Trash width={18} height={18} />}
-                            onClick={() => setBulkDeleteOpened(true)}
+                        <Tooltip
+                            label="Selection includes a CCTV Chief account that has not been inactive for 30 days"
+                            withArrow
+                            disabled={!selectedBlockedChief}
                         >
-                            Delete Selected ({selectedIds.length})
-                        </Button>
+                            <div>
+                                <Button
+                                    color="red"
+                                    variant="light"
+                                    radius="md"
+                                    leftSection={<Trash width={18} height={18} />}
+                                    onClick={() => setBulkDeleteOpened(true)}
+                                    disabled={selectedBlockedChief}
+                                >
+                                    Delete Selected ({selectedIds.length})
+                                </Button>
+                            </div>
+                        </Tooltip>
                     )}
                 </Group>
 
@@ -592,9 +619,23 @@ export default function UserManagement() {
                                                         <Menu.Item leftSection={<Pencil width={18} height={18} />} onClick={() => { setSelectedUser(user); setFormFieldErrors({}); setIsViewing(false); setFormOpened(true); }}>
                                                             Edit User
                                                         </Menu.Item>
-                                                        <Menu.Item leftSection={<Trash width={18} height={18} />} onClick={() => { setSelectedUser(user); setDeleteOpened(true); }} color="red">
-                                                            Delete User
-                                                        </Menu.Item>
+                                                        <Tooltip
+                                                            label="CCTV Chief can only be deleted after 30 days of inactivity"
+                                                            withArrow
+                                                            position="left"
+                                                            disabled={!isChiefDeleteBlocked(user)}
+                                                        >
+                                                            <div>
+                                                                <Menu.Item
+                                                                    leftSection={<Trash width={18} height={18} />}
+                                                                    onClick={() => { setSelectedUser(user); setDeleteOpened(true); }}
+                                                                    color="red"
+                                                                    disabled={isChiefDeleteBlocked(user)}
+                                                                >
+                                                                    Delete User
+                                                                </Menu.Item>
+                                                            </div>
+                                                        </Tooltip>
                                                     </Menu.Dropdown>
                                                 </Menu>
                                             </Group>

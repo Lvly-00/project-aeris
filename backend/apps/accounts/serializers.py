@@ -27,11 +27,11 @@ class UserSerializer(serializers.ModelSerializer):
         fields = [
             "id", "email", "first_name", "last_name", "full_name", "password",
             "role", "role_display",
-            "is_active", "created_at", "profile_picture",
+            "is_active", "created_at", "last_login", "profile_picture",
             "two_factor_enabled", "receive_notifications", "preferred_language",
             "agreement_accepted", "agreement_accepted_at",
         ]
-        read_only_fields = ["id", "is_active", "created_at", "role_display", "agreement_accepted", "agreement_accepted_at"]
+        read_only_fields = ["id", "is_active", "created_at", "last_login", "role_display", "agreement_accepted", "agreement_accepted_at"]
         extra_kwargs = {
             "password": {
                 "write_only": True,
