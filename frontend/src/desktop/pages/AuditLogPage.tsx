@@ -106,13 +106,13 @@ export default function AuditLogPage() {
                   <Table.Th c="dimmed" style={{ width: 220 }}>NAME</Table.Th>
                   <Table.Th c="dimmed" style={{ width: 175 }}>TIMESTAMP</Table.Th>
                   <Table.Th c="dimmed" ta="center" style={{ width: 110 }}>MODULE</Table.Th>
-                  <Table.Th c="dimmed" style={{ width: 190 }}>DESCRIPTION</Table.Th>
+                  <Table.Th c="dimmed" style={{ width: 300 }}>DESCRIPTION</Table.Th>
                   <Table.Th c="dimmed" style={{ width: 135 }}>IP ADDRESS</Table.Th>
                 </Table.Tr>
               </Table.Thead>
               <Table.Tbody>
                 {isLoading ? (
-                  <SkeletonTableRows columns={[220, 175, 110, 190, 135]} rows={8} />
+                  <SkeletonTableRows columns={[220, 175, 110, 300, 135]} rows={8} />
                 ) : !data?.results.length ? (
                   <Table.Tr><Table.Td colSpan={7}><Center py="xl"><Text c="dimmed">No audit records match the selected search or filters.</Text></Center></Table.Td></Table.Tr>
                 ) : data.results.map((log) => (
@@ -145,10 +145,12 @@ export default function AuditLogPage() {
                     </Table.Td>
 
                     <Table.Td ta="center" style={{ width: 110 }}><Text size="xs" fw={700} c="orange" style={{ textTransform: 'uppercase' }}>{log.resource_type}</Text></Table.Td>
-                    <Table.Td style={{ width: 190, maxWidth: 190 }}><Text size="sm" lineClamp={1}>{
-                      log.action === 'Incident_Detected' && log.details?.incident_type
-                        ? `Incident Detected - ${String(log.details.incident_type).replace(/_/g, ' ')}`
-                        : log.action.replace(/_/g, ' ')
+                    <Table.Td style={{ width: 300, maxWidth: 300 }}><Text size="sm" lineClamp={2}>{
+                      log.details?.message
+                        ? log.details.message
+                        : log.action === 'Incident_Detected' && log.details?.incident_type
+                          ? `Incident Detected - ${String(log.details.incident_type).replace(/_/g, ' ')}`
+                          : log.action.replace(/_/g, ' ')
                     }</Text></Table.Td>
 
                     <Table.Td style={{ width: 135, maxWidth: 135 }}><Text size="xs" ff="monospace" c="dimmed" lineClamp={1}>{log.ip_address || '0.0.0.0'}</Text></Table.Td>

@@ -98,6 +98,7 @@ class CameraManager:
         self._confidence_filter = ConfidenceFilter()
         self._cache = DetectionCache()
         self._incident_pusher = IncidentPusher()
+        self._detection_enabled = True
 
         # Auto-registration bookkeeping
         self._auto_registered: set = set()
@@ -138,6 +139,14 @@ class CameraManager:
     def confidence_filter(self) -> ConfidenceFilter:
         return self._confidence_filter
 
+    @property
+    def detection_enabled(self) -> bool:
+        return self._detection_enabled
+
+    def set_detection_enabled(self, enabled: bool) -> None:
+        self._detection_enabled = bool(enabled)
+        logger.info("AI detection %s globally", "enabled" if self._detection_enabled else "disabled")
+
     # ------------------------------------------------------------------
     # Camera lifecycle
     # ------------------------------------------------------------------
@@ -159,6 +168,7 @@ class CameraManager:
                 accident_detector=self._accident_detector,
                 confidence_filter=self._confidence_filter,
                 incident_pusher=self._incident_pusher,
+                is_detection_enabled=lambda: self._detection_enabled,
             )
             state = CameraState(
                 camera_id=camera_id,

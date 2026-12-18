@@ -87,6 +87,7 @@ class ConfigUpdateRequest(BaseModel):
     frame_skip: Optional[int] = Field(None, ge=0)
     detection_fps: Optional[float] = Field(None, gt=0.0)
     type_thresholds: Optional[Dict[str, float]] = None
+    detection_enabled: Optional[bool] = None
 
     @field_validator("type_thresholds")
     @classmethod
@@ -105,3 +106,4 @@ class ConfigResponse(BaseModel):
     frame_skip: int
     detection_fps: float
     type_thresholds: Dict[str, float]
+    detection_enabled: bool = True

@@ -57,6 +57,8 @@ def detect_on_camera(camera_id: int, _: str = Depends(require_api_key)):
     _manager.try_auto_register(camera_id)
     if _manager.detector is None:
         raise HTTPException(status_code=503, detail="Detection model not loaded")
+    if not _manager.detection_enabled:
+        return []
     return _detection_list_from_cache(camera_id)
 
 
@@ -85,6 +87,9 @@ async def detect_frame(
 
     _manager.try_auto_register(camera_id)
     _manager.upload_frame(camera_id, frame)
+
+    if not _manager.detection_enabled:
+        return []
 
     upload_time = time.time()
     cached = _manager.cache.wait_for_update(camera_id, after_timestamp=upload_time, timeout=1.0)
@@ -168,6 +173,7 @@ def get_config(_: str = Depends(require_api_key)):
             t: cf.get_type_threshold(t)
             for t in ["Fire", "Smoke", "Vehicle_Accident"]
         },
+        detection_enabled=_manager.detection_enabled,
     )
 
 
@@ -185,16 +191,19 @@ def update_config(request: ConfigUpdateRequest, _: str = Depends(require_api_key
     if request.type_thresholds:
         for inc_type, threshold in request.type_thresholds.items():
             _manager.confidence_filter.set_type_threshold(inc_type, threshold)
+    if request.detection_enabled is not None:
+        _manager.set_detection_enabled(request.detection_enabled)
 
-    # Persist the resulting thresholds so they survive a service restart.
+    # Persist the resulting config so it survives a service restart.
     config_store.save(
         confidence_threshold=_model_registry.get_conf_threshold(),
         type_thresholds={
             t: _manager.confidence_filter.get_type_threshold(t)
             for t in config_store.INCIDENT_TYPES
         },
+        detection_enabled=_manager.detection_enabled,
     )
-    return {"status": "updated"}
+    return {"status": "updated", "detection_enabled": _manager.detection_enabled}
 
 
 # ── Roboflow Active Learning ────────────────────────────────────────────────────

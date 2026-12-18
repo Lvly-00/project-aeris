@@ -32,11 +32,16 @@ def load_saved() -> dict:
         return {}
 
 
-def save(confidence_threshold: float, type_thresholds: dict) -> None:
-    """Persist the current thresholds so they survive a service restart."""
+def save(
+    confidence_threshold: float,
+    type_thresholds: dict,
+    detection_enabled: bool = True,
+) -> None:
+    """Persist the current AI config so it survives a service restart."""
     payload = {
         "confidence_threshold": float(confidence_threshold),
         "type_thresholds": {str(k): float(v) for k, v in type_thresholds.items()},
+        "detection_enabled": bool(detection_enabled),
     }
     try:
         CONFIG_FILE.write_text(json.dumps(payload, indent=2), encoding="utf-8")

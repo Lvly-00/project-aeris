@@ -375,6 +375,7 @@ export const auditAPI = {
   list: (params?: any) => api.get('/audit/', { params }),
   actions: () => api.get('/audit/actions/'),
   recent: () => api.get('/audit/recent/'),
+  logAiConfig: (changes: unknown[]) => api.post('/audit/ai-config/', { changes }),
 };
 
 export const aiConfigAPI = {

@@ -277,6 +277,8 @@ def create_app() -> FastAPI:
                 _cm.confidence_filter.set_type_threshold(inc_type, float(threshold))
             except (TypeError, ValueError):
                 logger.warning("Ignoring invalid persisted threshold for %s: %r", inc_type, threshold)
+        if "detection_enabled" in saved:
+            _cm.set_detection_enabled(bool(saved["detection_enabled"]))
 
         # Auto-register all active cameras from Django so RTSP streams and
         # MP4 test files start detecting immediately — without waiting for a

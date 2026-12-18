@@ -42,6 +42,7 @@ class DetectionWorker:
         incident_pusher: Optional[IncidentPusher] = None,
         frame_skip: int = FRAME_SKIP,
         detection_fps: float = DETECTION_FPS,
+        is_detection_enabled=None,
     ):
         self.camera_id = camera_id
         self._frame_reader = frame_reader
@@ -51,6 +52,7 @@ class DetectionWorker:
         self._accident_detector = accident_detector
         self._confidence_filter = confidence_filter
         self._incident_pusher = incident_pusher
+        self._is_detection_enabled = is_detection_enabled or (lambda: True)
 
         self._frame_skip = frame_skip
         self._detection_fps = detection_fps
@@ -156,6 +158,8 @@ class DetectionWorker:
 
     def _process_frame(self):
         """Grab the latest frame and run the full detection pipeline."""
+        if not self._is_detection_enabled():
+            return
         if self._detector is None:
             return
 

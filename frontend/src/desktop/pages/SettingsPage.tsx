@@ -18,12 +18,19 @@ import {
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
 import { ChevronLeft } from '@boxicons/react';
-import { aiAPI, contactsAPI } from '../../shared/services/api';
-import { AiConfigPanel } from '../components/Settings/AiConfigPanel';
+import { aiAPI, auditAPI, contactsAPI } from '../../shared/services/api';
+import {
+  AiConfigPanel,
+  DEFAULT_DETECTION_ENABLED,
+  DEFAULT_GLOBAL_THRESHOLD,
+  DEFAULT_TYPE_THRESHOLD,
+  INCIDENT_TYPES,
+} from '../components/Settings/AiConfigPanel';
 import { ContactsPanel } from '../components/Settings/ContactsPanel';
 import { AddContactModal } from '../components/Settings/AddContactModal';
 import { EditContactModal } from '../components/Settings/EditContactModal';
 import { DeleteContactsModal } from '../components/Settings/ContactDeleteModals';
+import SuccessModal from '../../shared/components/status/SuccessModal';
 import { TermsPanel } from '../components/Settings/TermsPanel';
 import { PrivacyPanel } from '../components/Settings/PrivacyPanel';
 import type { Contact } from '../components/Settings/contactTypes';
@@ -50,6 +57,9 @@ export default function SettingsPage() {
   // ── AI config state ───────────────────────────────────────────────────────
   const [confThreshold, setConfThreshold] = useState<number | null>(null);
   const [typeThresholds, setTypeThresholds] = useState<Record<string, number>>({});
+  const [detectionEnabled, setDetectionEnabled] = useState<boolean | null>(null);
+  const [configFormKey, setConfigFormKey] = useState(0);
+  const [restoredDefaultsPending, setRestoredDefaultsPending] = useState(false);
 
   // ── Contacts table state ──────────────────────────────────────────────────
   const [contactSearch, setContactSearch] = useState('');
@@ -62,6 +72,11 @@ export default function SettingsPage() {
   const [contactToDelete, setContactToDelete] = useState<Contact | null>(null);
   const [bulkDeleteOpened, setBulkDeleteOpened] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [configSuccessOpened, setConfigSuccessOpened] = useState(false);
+  const [configSuccessTitle, setConfigSuccessTitle] = useState('AI Configuration Saved');
+  const [configSuccessMessage, setConfigSuccessMessage] = useState(
+    'Your AI configuration has been saved successfully.',
+  );
 
   const queryClient = useQueryClient();
 
@@ -89,11 +104,41 @@ export default function SettingsPage() {
 
   // ── Mutations ─────────────────────────────────────────────────────────────
   const saveConfigMutation = useMutation({
-    mutationFn: (data: any) => aiAPI.updateConfig(data),
-    onSuccess: () =>
-      notifications.show({ title: 'Success', message: 'Configuration saved', color: 'green' }),
+    mutationFn: ({
+      payload,
+      restoredDefaults,
+      changes,
+    }: {
+      payload: Record<string, unknown>;
+      restoredDefaults: boolean;
+      changes: Array<{ field: string; from?: number | boolean; to?: number | boolean }>;
+    }) => aiAPI.updateConfig(payload),
+    onSuccess: (_data, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['ai-config'] });
+      if (variables.changes.length > 0) {
+        auditAPI
+          .logAiConfig(variables.changes)
+          .then(() => {
+            queryClient.invalidateQueries({ queryKey: ['audit-logs'] });
+            queryClient.invalidateQueries({ queryKey: ['audit-actions'] });
+          })
+          .catch(() => {
+            /* AI config saved even if audit logging fails */
+          });
+      }
+      setConfigSuccessTitle(
+        variables.restoredDefaults ? 'AI Configuration Restored' : 'AI Configuration Saved',
+      );
+      setConfigSuccessMessage(
+        variables.restoredDefaults
+          ? 'AI settings have been restored to their default values.'
+          : 'Your AI configuration has been saved successfully.',
+      );
+      setConfigSuccessOpened(true);
+      setRestoredDefaultsPending(false);
+    },
     onError: () =>
-      notifications.show({ title: 'Error', message: 'Failed to save configuration', color: 'red' }),
+      notifications.show({ title: 'Error', message: 'Failed to save AI configuration', color: 'red' }),
   });
 
   const createContactMutation = useMutation({
@@ -146,14 +191,72 @@ export default function SettingsPage() {
   });
 
   // ── Handlers ──────────────────────────────────────────────────────────────
+  const buildAiConfigChanges = () => {
+    if (restoredDefaultsPending) {
+      return [{ field: 'restored_defaults', to: true }];
+    }
+
+    const changes: Array<{ field: string; from?: number | boolean; to?: number | boolean }> = [];
+
+    const previousDetection = aiConfig?.detection_enabled ?? DEFAULT_DETECTION_ENABLED;
+    const nextDetection = detectionEnabled ?? previousDetection;
+    if (nextDetection !== previousDetection) {
+      changes.push({ field: 'detection_enabled', from: previousDetection, to: nextDetection });
+    }
+
+    const previousConf = aiConfig?.confidence_threshold ?? DEFAULT_GLOBAL_THRESHOLD;
+    const nextConf = confThreshold ?? previousConf;
+    if (nextConf !== previousConf) {
+      changes.push({ field: 'confidence_threshold', from: previousConf, to: nextConf });
+    }
+
+    INCIDENT_TYPES.forEach((type) => {
+      const previous = aiConfig?.type_thresholds?.[type] ?? DEFAULT_TYPE_THRESHOLD;
+      const next = typeThresholds[type] ?? previous;
+      if (next !== previous) {
+        changes.push({ field: `type_thresholds.${type}`, from: previous, to: next });
+      }
+    });
+
+    return changes;
+  };
+
   const handleSaveConfig = () => {
     const payload: Record<string, unknown> = {
-      confidence_threshold: Number(confThreshold ?? aiConfig?.confidence_threshold ?? 0.3),
+      confidence_threshold: Number(
+        confThreshold ?? aiConfig?.confidence_threshold ?? DEFAULT_GLOBAL_THRESHOLD,
+      ),
+      detection_enabled: detectionEnabled ?? aiConfig?.detection_enabled ?? DEFAULT_DETECTION_ENABLED,
     };
     if (Object.keys(typeThresholds).length > 0) {
       payload.type_thresholds = typeThresholds;
     }
-    saveConfigMutation.mutate(payload);
+    saveConfigMutation.mutate({
+      payload,
+      restoredDefaults: restoredDefaultsPending,
+      changes: buildAiConfigChanges(),
+    });
+  };
+
+  const handleCancelConfig = () => {
+    setConfThreshold(null);
+    setTypeThresholds({});
+    setDetectionEnabled(null);
+    setRestoredDefaultsPending(false);
+    setConfigFormKey((key) => key + 1);
+  };
+
+  const handleRestoreDefaultConfig = () => {
+    setConfThreshold(DEFAULT_GLOBAL_THRESHOLD);
+    setTypeThresholds(
+      INCIDENT_TYPES.reduce<Record<string, number>>((thresholds, type) => {
+        thresholds[type] = DEFAULT_TYPE_THRESHOLD;
+        return thresholds;
+      }, {}),
+    );
+    setDetectionEnabled(DEFAULT_DETECTION_ENABLED);
+    setRestoredDefaultsPending(true);
+    setConfigFormKey((key) => key + 1);
   };
 
   const handleBulkDelete = async () => {
@@ -354,14 +457,26 @@ export default function SettingsPage() {
           <Grid.Col span={{ base: 12, md: 9 }}>
             <Tabs.Panel value="ai">
               <AiConfigPanel
+                key={configFormKey}
                 aiConfig={aiConfig}
                 confThreshold={confThreshold}
                 typeThresholds={typeThresholds}
+                detectionEnabled={detectionEnabled}
                 saving={saveConfigMutation.isPending}
-                onConfThresholdChange={setConfThreshold}
-                onTypeThresholdChange={(type, value) =>
-                  setTypeThresholds((prev) => ({ ...prev, [type]: value }))
-                }
+                onConfThresholdChange={(value) => {
+                  setRestoredDefaultsPending(false);
+                  setConfThreshold(value);
+                }}
+                onTypeThresholdChange={(type, value) => {
+                  setRestoredDefaultsPending(false);
+                  setTypeThresholds((prev) => ({ ...prev, [type]: value }));
+                }}
+                onDetectionEnabledChange={(value) => {
+                  setRestoredDefaultsPending(false);
+                  setDetectionEnabled(value);
+                }}
+                onCancel={handleCancelConfig}
+                onRestoreDefaults={handleRestoreDefaultConfig}
                 onSave={handleSaveConfig}
               />
             </Tabs.Panel>
@@ -429,6 +544,15 @@ export default function SettingsPage() {
         loading={bulkDeleting}
         onClose={() => setBulkDeleteOpened(false)}
         onConfirm={handleBulkDelete}
+      />
+
+      <SuccessModal
+        opened={configSuccessOpened}
+        onClose={() => setConfigSuccessOpened(false)}
+        onAction={() => setConfigSuccessOpened(false)}
+        title={configSuccessTitle}
+        message={configSuccessMessage}
+        actionLabel="Done"
       />
     </Container>
   );

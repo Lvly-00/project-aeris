@@ -4,5 +4,6 @@
     "Fire": 0.5,
     "Smoke": 0.5,
     "Vehicle_Accident": 0.5
-  }
+  },
+  "detection_enabled": true
 }
