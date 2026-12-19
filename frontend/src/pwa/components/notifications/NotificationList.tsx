@@ -54,7 +54,7 @@ function NotificationListEmpty() {
         </ThemeIcon>
         <Text fw={700} fz={rem(17)}>No notifications yet</Text>
         <Text size="sm" c="dimmed" ta="center" maw={260} lh={1.5}>
-          Incident alerts and dispatch orders appear here as they happen.
+          No new incident notifications are currently available.
         </Text>
       </Stack>
     </Center>
