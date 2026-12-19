@@ -146,10 +146,10 @@ class VerificationTimingTests(APITestCase):
     def setUp(self):
         cache.clear()
 
-    def assertTimingFields(self, data, expiry_range=(290, 300)):
+    def assertTimingFields(self, data, expiry_range=(1790, 1800)):
         for field, minimum, maximum in (
             ("expires_at", *expiry_range),
-            ("resend_available_at", 50, 55),
+            ("resend_available_at", 55, 60),
         ):
             self.assertIn(field, data)
             deadline = datetime.fromisoformat(data[field])
@@ -268,12 +268,12 @@ class VerificationCodeMessageTests(APITestCase):
             format="json",
         )
 
-    def assertRetryCountdown(self, response):
+    def assertRetryCountdown(self, response, detail=None):
         # DRF renders detail values as ErrorDetail (a str subclass).
         wait = int(response.data["retry_after"])
         self.assertGreaterEqual(wait, 1)
         self.assertLessEqual(wait, VERIFICATION_ATTEMPTS_RETRY_SECONDS)
-        self.assertEqual(response.data["detail"], _retry_message(wait))
+        self.assertEqual(response.data["detail"], detail or _retry_message(wait))
 
     def test_wrong_code_returns_invalid_copy_and_updates_remaining(self):
         self.issue_reset_code()
@@ -315,7 +315,10 @@ class VerificationCodeMessageTests(APITestCase):
             response = self.post_verify("000000")
             self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
             self.assertEqual(response.data["attempts_remaining"], 0)
-            self.assertRetryCountdown(response)
+            self.assertRetryCountdown(
+                response,
+                detail="Too many password recovery requests. Please try again later.",
+            )
             self.assertEqual(
                 int(response.data["retry_after"]), VERIFICATION_ATTEMPTS_RETRY_SECONDS
             )
