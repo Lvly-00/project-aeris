@@ -434,7 +434,7 @@ class UserDetailView(generics.RetrieveUpdateAPIView):
             # Allow HD uploads; they are scaled down/compressed server-side.
             if picture.size > MAX_PROFILE_PICTURE_UPLOAD_SIZE:
                 return Response(
-                    {"profile_picture": "Profile picture exceeds the maximum allowed upload size (15 MB)."},
+                    {"profile_picture": "Profile picture exceeds the maximum allowed file size."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             try:

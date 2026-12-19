@@ -47,14 +47,15 @@ export default function ChangePasswordModal({
   const handleSubmit = async () => {
     setErrors({});
 
-    if (!currentPassword) {
-      setErrors({ current_password: 'Current password is required.' });
+    const fieldErrors: Record<string, string> = {};
+    if (!currentPassword) fieldErrors.current_password = 'This field is required.';
+    if (!newPassword) fieldErrors.new_password = 'This field is required.';
+    if (!confirmPassword) fieldErrors.confirm_password = 'This field is required.';
+    if (Object.keys(fieldErrors).length > 0) {
+      setErrors(fieldErrors);
       return;
     }
-    if (!newPassword) {
-      setErrors({ new_password: 'New password is required.' });
-      return;
-    }
+
     if (currentPassword === newPassword) {
       setErrors({ new_password: 'New password must be different from current password.' });
       return;

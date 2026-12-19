@@ -106,7 +106,7 @@ export default function ProfilePage() {
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      alert('Profile picture exceeds the maximum allowed file size (5 MB).');
+      alert('Profile picture exceeds the maximum allowed file size.');
       return;
     }
     setPendingPicture(file);

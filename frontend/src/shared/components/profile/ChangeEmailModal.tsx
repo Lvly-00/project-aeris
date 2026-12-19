@@ -198,7 +198,7 @@ export default function ChangeEmailModal({
 
           <Stack gap="sm" align="center" py="xs" w="100%">
             <Text fz={rem(14)} c="dimmed" ta="center" lh={1.6} maw={rem(320)}>
-              Your email address has been updated. Sign in again with the new address.
+              Your email address has been successfully updated.
             </Text>
           </Stack>
 

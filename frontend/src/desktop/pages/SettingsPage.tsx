@@ -6,18 +6,20 @@ import {
   Container,
   Grid,
   Group,
+  Modal,
   Paper,
   Skeleton,
   SimpleGrid,
   Stack,
   Tabs,
   Text,
+  ThemeIcon,
   Title,
   rem,
 } from '@mantine/core';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { notifications } from '@mantine/notifications';
-import { ChevronLeft } from '@boxicons/react';
+import { Check, ChevronLeft } from '@boxicons/react';
 import { aiAPI, auditAPI, contactsAPI } from '../../shared/services/api';
 import {
   AiConfigPanel,
@@ -30,9 +32,9 @@ import { ContactsPanel } from '../components/Settings/ContactsPanel';
 import { AddContactModal } from '../components/Settings/AddContactModal';
 import { EditContactModal } from '../components/Settings/EditContactModal';
 import { DeleteContactsModal } from '../components/Settings/ContactDeleteModals';
-import SuccessModal from '../../shared/components/status/SuccessModal';
 import { TermsPanel } from '../components/Settings/TermsPanel';
 import { PrivacyPanel } from '../components/Settings/PrivacyPanel';
+import { FIELD_BUTTON_FONT_SIZE, FIELD_BUTTON_HEIGHT } from '../../shared/theme/formFieldStyles';
 import type { Contact } from '../components/Settings/contactTypes';
 
 const CONTACTS_PER_PAGE = 10;
@@ -546,14 +548,58 @@ export default function SettingsPage() {
         onConfirm={handleBulkDelete}
       />
 
-      <SuccessModal
+      <Modal
         opened={configSuccessOpened}
         onClose={() => setConfigSuccessOpened(false)}
-        onAction={() => setConfigSuccessOpened(false)}
-        title={configSuccessTitle}
-        message={configSuccessMessage}
-        actionLabel="Done"
-      />
+        centered
+        size="md"
+        radius="lg"
+        padding={0}
+        withCloseButton={false}
+        closeOnClickOutside
+        closeOnEscape
+        aria-label={configSuccessTitle}
+        zIndex={1100}
+        yOffset="1rem"
+        xOffset="0.75rem"
+        overlayProps={{ color: '#000', backgroundOpacity: 0.72 }}
+        styles={{
+          content: {
+            overflow: 'hidden',
+            maxWidth: `min(${rem(440)}, calc(100vw - 1.5rem))`,
+          },
+          body: { padding: 0 },
+        }}
+      >
+        <Stack align="center" gap={0} p={{ base: 'lg', sm: 'xl' }}>
+          <ThemeIcon size={96} radius="50%" variant="light" color="orange">
+            <Check width={42} height={42} color="var(--mantine-color-orange-6)" />
+          </ThemeIcon>
+
+          <Text component="h2" fz={{ base: rem(22), sm: rem(26) }} fw={700} ta="center" lh={1.25} mt="lg">
+            {configSuccessTitle}
+          </Text>
+
+          <Stack gap="sm" align="center" py="xs" w="100%">
+            <Text fz={rem(14)} c="dimmed" ta="center" lh={1.6} maw={rem(320)}>
+              {configSuccessMessage}
+            </Text>
+          </Stack>
+
+          <Group grow gap="sm" mt="xl" w="100%" wrap="nowrap">
+            <Button
+              h={FIELD_BUTTON_HEIGHT}
+              fz={FIELD_BUTTON_FONT_SIZE}
+              radius="md"
+              color="orange"
+              fw={700}
+              onClick={() => setConfigSuccessOpened(false)}
+            >
+              Done
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
     </Container>
   );
 }
