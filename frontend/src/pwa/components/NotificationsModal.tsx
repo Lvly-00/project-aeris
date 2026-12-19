@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import { Box } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
 
 import { AppNotification } from '../../shared/types/index';
 import { notificationsAPI } from '../../shared/services/api';
 import { onWebSocketMessage } from '../../shared/services/websocket';
+import { useAuth } from '../../shared/hooks/useAuth';
 import { AppModal } from '../../shared/components/modals/AppModal';
 import { MODAL_PADDING_X } from '../../shared/components/modals/modalTheme';
 import { NotificationHeader } from './notifications/NotificationHeader';
@@ -35,6 +35,13 @@ export function NotificationsModal({
   onUnreadChange,
   onNavigate,
 }: NotificationsModalProps) {
+  const { user } = useAuth();
+  const isTanod = user?.role === 'Barangay Tanod';
+  const headerDescription = isTanod ? 'Review dispatch alerts.' : 'Review incident alerts.';
+  const emptyMessage = isTanod
+    ? 'No new dispatch notifications are currently available.'
+    : 'No new incident notifications are currently available.';
+
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
@@ -67,11 +74,6 @@ export function NotificationsModal({
         console.error('[NOTIFICATIONS] Failed to load:', error);
         if (!cancelled) {
           setLoading(false);
-          notifications.show({
-            title: 'Error',
-            message: 'Failed to load notifications',
-            color: 'orange',
-          });
         }
       }
     };
@@ -110,11 +112,6 @@ export function NotificationsModal({
       onUnreadChange?.(0);
     } catch (error) {
       console.error('[NOTIFICATIONS] Mark all read failed:', error);
-      notifications.show({
-        title: 'Error',
-        message: 'Failed to mark all as read',
-        color: 'orange',
-      });
     } finally {
       setMarkingAll(false);
     }
@@ -153,7 +150,7 @@ export function NotificationsModal({
       label="Notifications"
       header={
         <>
-          <NotificationHeader onClose={onClose} />
+          <NotificationHeader onClose={onClose} description={headerDescription} />
           <Box px={MODAL_PADDING_X} pt="md" pb="sm" style={{ flexShrink: 0 }}>
             <NotificationToolbar
               unreadCount={unreadCount}
@@ -165,7 +162,7 @@ export function NotificationsModal({
         </>
       }
     >
-      <NotificationList items={items} loading={loading} onOpen={handleOpen} />
+      <NotificationList items={items} loading={loading} onOpen={handleOpen} emptyMessage={emptyMessage} />
     </AppModal>
   );
 }

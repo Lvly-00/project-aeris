@@ -1,7 +1,5 @@
 import { Text, rem } from '@mantine/core';
 import { Bell } from '@boxicons/react';
-import { notifications } from '@mantine/notifications';
-
 import { AppModal } from './modals/AppModal';
 import { ModalHeader } from './modals/ModalHeader';
 import { ModalFooter } from './modals/ModalFooter';
@@ -29,21 +27,9 @@ export default function NotificationPermissionModal({
         if (result === 'denied') {
           // User blocked the browser prompt — still save the account preference
           // so in-app (WebSocket) notifications work, but warn them.
-          notifications.show({
-            title: 'Push notifications blocked',
-            message: 'You blocked the browser permission. Enable it in your browser settings to receive notifications when the app is closed.',
-            color: 'yellow',
-            autoClose: 7000,
-          });
         }
       } catch (err) {
         console.error('[PUSH] Subscription failed:', err);
-        notifications.show({
-          title: 'Could not enable push notifications',
-          message: 'Push notifications failed to set up. In-app alerts will still work. Check the browser console for details.',
-          color: 'orange',
-          autoClose: 6000,
-        });
       }
     }
     onConfirm();

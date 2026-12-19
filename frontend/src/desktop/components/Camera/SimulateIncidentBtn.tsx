@@ -2,8 +2,6 @@ import { useState } from 'react';
 import { Button } from '@mantine/core';
 import { Bolt, BoltCircle } from '@boxicons/react';
 import { incidentsAPI } from '../../../shared/services/api';
-import { notifications } from '@mantine/notifications';
-
 interface Props {
   cameras: any[];
 }
@@ -54,27 +52,9 @@ export function SimulateIncidentBtn({ cameras }: Props) {
       const created = response.data;
       const shown = created.detection_count ?? 1;
 
-      notifications.show({
-        title: 'Simulation Sent',
-        message: randomCam
-          ? `${TYPE_LABEL[incidentType] ?? incidentType} on ${randomCam.name} — ${shown} detection${shown === 1 ? '' : 's'
-          } to review`
-          : `${TYPE_LABEL[incidentType] ?? incidentType} (no camera selected)`,
-        color: 'orange',
-        icon: <BoltCircle width={16} height={16} />,
-      });
     } catch (error: any) {
       console.error('[SIMULATE] ERROR:', error?.response?.data || error);
 
-      notifications.show({
-        title: 'Simulation Error',
-        message:
-          error?.response?.data?.error ||
-          error?.response?.data?.detail ||
-          error?.message ||
-          'Failed to create simulated incident',
-        color: 'red',
-      });
     } finally {
       setLoading(false);
     }

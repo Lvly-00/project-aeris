@@ -3,7 +3,6 @@ import { Container, Title, Text, Group, Stack, rem, Select, Alert, ActionIcon, M
 import { DotsVerticalRounded, Filter, Trash, History } from '@boxicons/react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
 
 import { Incident } from '../../../shared/types/index';
 import { IncidentCard } from '../../components/commons/IncidentCard';
@@ -111,20 +110,8 @@ export default function HistoryPage() {
 
             exitSelectMode();
             setDeleteSelectedModal(false);
-
-            notifications.show({
-                title: 'Deleted',
-                message: `${ids.length} incident${ids.length === 1 ? '' : 's'} removed from history`,
-                color: 'red',
-            });
         } catch (error) {
             console.error('[HISTORY] Delete selected failed:', error);
-
-            notifications.show({
-                title: 'Error',
-                message: 'Failed to delete selected incidents',
-                color: 'red',
-            });
         } finally {
             setDeletePending(false);
         }
@@ -234,7 +221,7 @@ export default function HistoryPage() {
                             </ThemeIcon>
                             <Text fw={700} fz={rem(17)}>No history found</Text>
                             <Text size="sm" c="dimmed" maw={260} lh={1.5}>
-                                {filter === 'all' ? 'Resolved and dismissed incidents will appear here.' : `No ${filter.toLowerCase()} incidents found.`}
+                                No incident history is currently available
                             </Text>
                         </Stack>
                     </Paper>

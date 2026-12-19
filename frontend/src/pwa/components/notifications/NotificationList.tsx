@@ -45,7 +45,7 @@ function NotificationListSkeleton() {
   );
 }
 
-function NotificationListEmpty() {
+function NotificationListEmpty({ message }: { message: string }) {
   return (
     <Center py="xl">
       <Stack align="center" gap="sm">
@@ -54,7 +54,7 @@ function NotificationListEmpty() {
         </ThemeIcon>
         <Text fw={700} fz={rem(17)}>No notifications yet</Text>
         <Text size="sm" c="dimmed" ta="center" maw={260} lh={1.5}>
-          No new incident notifications are currently available.
+          {message}
         </Text>
       </Stack>
     </Center>
@@ -65,10 +65,12 @@ export function NotificationList({
   items,
   loading,
   onOpen,
+  emptyMessage = 'No new incident notifications are currently available.',
 }: {
   items: AppNotification[];
   loading: boolean;
   onOpen: (notification: AppNotification) => void;
+  emptyMessage?: string;
 }) {
   return (
    
@@ -77,7 +79,7 @@ export function NotificationList({
       {loading ? (
         <NotificationListSkeleton />
       ) : items.length === 0 ? (
-        <NotificationListEmpty />
+        <NotificationListEmpty message={emptyMessage} />
       ) : (
         <Stack gap="lg">
           {groupByDay(items).map((group) => (

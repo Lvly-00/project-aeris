@@ -18,7 +18,6 @@ import {
   Paper,
 } from '@mantine/core';
 import { DotsVerticalRounded, Trash, Siren } from '@boxicons/react';
-import { notifications } from '@mantine/notifications';
 
 import { Incident } from '../../../shared/types/index';
 import { IncidentCard } from '../../components/commons/IncidentCard';
@@ -132,20 +131,8 @@ export default function IncidentsPage() {
 
       exitSelectMode();
       setDeleteSelectedModal(false);
-
-      notifications.show({
-        title: 'Deleted',
-        message: `${ids.length} incident${ids.length === 1 ? '' : 's'} removed successfully`,
-        color: 'red',
-      });
     } catch (error) {
       console.error('[INCIDENTS] Delete selected failed:', error);
-
-      notifications.show({
-        title: 'Error',
-        message: 'Failed to delete selected incidents',
-        color: 'red',
-      });
     } finally {
       setDeletePending(false);
     }
@@ -291,8 +278,7 @@ export default function IncidentsPage() {
               <Text fw={700}>No incidents detected yet</Text>
 
               <Text size="sm" c="dimmed" maw={260}>
-                No active incidents right now. New detections will appear here
-                automatically.
+                No active incidents are currently available.
               </Text>
             </Stack>
           </Paper>

@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { Box, Paper, Text, Button, Stack, Group } from '@mantine/core';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
 import { CameraSlash, Phone, Plus } from '@boxicons/react';
 
 import { SimulateIncidentBtn } from '../components/Camera/SimulateIncidentBtn';
@@ -82,15 +81,9 @@ export default function CameraMonitoringPage() {
       queryClient.invalidateQueries({ queryKey: ['incident-history'] });
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setCameraPendingDelete(null);
-      notifications.show({ title: 'Deleted', message: 'Camera removed successfully', color: 'red' });
     },
-    onError: (error: any) => {
-      notifications.show({
-        title: 'Error',
-        message: error.response?.data?.detail || 'Failed to delete camera',
-        color: 'red',
-      });
-    },
+    onError: () => {},
+
   });
 
   // Mass delete — one call, same cascade as a single camera delete.
@@ -103,19 +96,9 @@ export default function CameraMonitoringPage() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setSelectMode(false);
       setSelectedIds([]);
-      notifications.show({
-        title: 'Deleted',
-        message: `${ids.length} camera${ids.length === 1 ? '' : 's'} removed`,
-        color: 'red',
-      });
     },
-    onError: (error: any) => {
-      notifications.show({
-        title: 'Error',
-        message: error.response?.data?.detail || 'Failed to delete cameras',
-        color: 'red',
-      });
-    },
+    onError: () => {},
+
   });
 
   const handleFormSubmit = async (values: any) => {
@@ -124,10 +107,8 @@ export default function CameraMonitoringPage() {
     try {
       if (editingCamera) {
         await camerasAPI.update(editingCamera.id, values);
-        notifications.show({ title: 'Success', message: 'Camera updated', color: 'green' });
       } else {
         await camerasAPI.create(values);
-        notifications.show({ title: 'Success', message: 'Camera added', color: 'green' });
       }
       queryClient.invalidateQueries({ queryKey: ['cameras'] });
       queryClient.invalidateQueries({ queryKey: ['incidents'] });
@@ -135,19 +116,8 @@ export default function CameraMonitoringPage() {
       queryClient.invalidateQueries({ queryKey: ['dashboard-stats'] });
       setModalOpen(false);
       setEditingCamera(null);
-    } catch (error: any) {
-      const data = error.response?.data;
-      const message =
-        data?.name?.[0] ||
-        data?.stream_url?.[0] ||
-        data?.stream_type?.[0] ||
-        data?.detail ||
-        'Operation failed';
-      notifications.show({
-        title: 'Error',
-        message,
-        color: 'red',
-      });
+    } catch (_error: any) {
+      // Error intentionally not surfaced as a toast.
     } finally {
       setSubmitting(false);
     }

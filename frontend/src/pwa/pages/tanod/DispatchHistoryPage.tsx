@@ -20,7 +20,6 @@ import {
 import { DotsVerticalRounded, Filter, History, Trash } from '@boxicons/react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
 
 import { dispatchMessagesAPI } from '../../../shared/services/api';
 import type { DispatchMessage, IncidentType } from '../../../shared/types';
@@ -150,18 +149,8 @@ export default function DispatchHistoryPage() {
             queryClient.invalidateQueries({ queryKey: ['dispatch-messages'] });
             exitSelectMode();
             setDeleteOpened(false);
-            notifications.show({
-                title: 'Deleted',
-                message: `${ids.length} message${ids.length === 1 ? '' : 's'} removed from history`,
-                color: 'red',
-            });
         } catch (error) {
             console.error('[HISTORY] Delete selected failed:', error);
-            notifications.show({
-                title: 'Error',
-                message: 'Failed to delete selected messages',
-                color: 'red',
-            });
         } finally {
             setDeleting(false);
         }
@@ -259,7 +248,7 @@ export default function DispatchHistoryPage() {
                             </ThemeIcon>
                             <Text fw={700} fz={rem(17)}>No history found</Text>
                             <Text size="sm" c="dimmed" maw={260} lh={1.5}>
-                                {filter === 'all' ? 'Dispatch messages from resolved incidents will appear here.' : `No ${FILTER_OPTIONS.find((o) => o.value === filter)?.label.toLowerCase()} dispatch messages found.`}
+                                No incident history is currently available
                             </Text>
                         </Stack>
                     </Paper>

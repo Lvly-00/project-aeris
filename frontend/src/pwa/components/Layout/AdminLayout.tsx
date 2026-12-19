@@ -3,11 +3,13 @@ import {
     AppShell, Group, ActionIcon, Text, Stack, UnstyledButton,
     Container, rem, Image, Avatar, Indicator, useMantineTheme
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { Bell, Clipboard, Home, SirenAlt, User } from '@boxicons/react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { authAPI, notificationsAPI } from '../../../shared/services/api';
 import { resolveMediaUrl } from '../../../shared/utils/mediaUrl';
 import { onWebSocketMessage } from '../../../shared/services/websocket';
+import type { AppNotification } from '../../../shared/types';
 import { NotificationsModal } from '../NotificationsModal';
 
 const navData = [
@@ -58,6 +60,15 @@ export function AdminLayout() {
         return onWebSocketMessage((data) => {
             if (data.action === 'notification_new') {
                 setUnreadCount((prev) => prev + 1);
+
+                const payload = data.payload as AppNotification | undefined;
+                if (payload?.title && String(payload.title).endsWith('Detected')) {
+                    notifications.show({
+                        title: payload.title,
+                        message: payload.message || '',
+                        color: payload.priority === 'Critical' ? 'red' : 'orange',
+                    });
+                }
             }
         });
     }, []);

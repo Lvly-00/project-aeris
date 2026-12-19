@@ -1,6 +1,5 @@
 import { getAccessToken } from '../utils/tokenStorage';
 import type { QueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
 import { playAlertSound } from '../utils/sounds';
 
 // The backend origin for WebSockets. Prefer the explicit WS var, then derive
@@ -241,13 +240,6 @@ export class WebSocketService {
       // Payload carries the NotificationSerializer data (nested under 'payload').
       const n = data.payload;
       if (n?.priority) playAlertSound(n.priority);
-      if (n?.title) {
-        notifications.show({
-          title: n.title,
-          message: n.message || '',
-          color: n.priority === 'Critical' ? 'red' : 'orange',
-        });
-      }
     }
 
     if (action === 'dispatch_update') {
@@ -263,13 +255,6 @@ export class WebSocketService {
 
     if (action === 'message_new') {
       queryClient.invalidateQueries({ queryKey: ['dispatch-messages'] });
-      if (data.payload?.title) {
-        notifications.show({
-          title: data.payload.title,
-          message: data.payload.body || '',
-          color: 'orange',
-        });
-      }
     }
   }
 }

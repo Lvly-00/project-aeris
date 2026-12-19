@@ -5,7 +5,6 @@ import {
     Table, ScrollArea, Avatar, Box, Badge, ActionIcon, Menu,
     Pagination, Center, useMantineTheme, Checkbox, Modal, Container, Tooltip
 } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
 import { DotsVerticalRounded, Eye, Pencil, Plus, RefreshCw, Search, Trash } from '@boxicons/react';
 import { PageHeader } from '../components/Layout/PageHeader';
 import { SkeletonTableRows } from '../components/common/SkeletonTableRows';
@@ -113,17 +112,7 @@ export default function UserManagement() {
         setRefreshing(true);
         try {
             await queryClient.refetchQueries({ queryKey: ['users'] });
-            notifications.show({
-                title: 'Refreshed',
-                message: 'Account list is up to date.',
-                color: 'green',
-            });
         } catch {
-            notifications.show({
-                title: 'Refresh Failed',
-                message: 'Could not load the latest account data. The current list is still displayed.',
-                color: 'red',
-            });
         } finally {
             setRefreshing(false);
             refreshInProgress.current = false;
@@ -167,18 +156,8 @@ export default function UserManagement() {
         try {
             if (selectedUser) {
                 await authAPI.updateUser(selectedUser.id, values);
-                notifications.show({
-                    title: 'User Updated',
-                    message: `${values.first_name || values.email}'s account has been updated.`,
-                    color: 'green',
-                });
             } else {
                 await authAPI.register(values);
-                notifications.show({
-                    title: 'User Created',
-                    message: `Account for ${values.first_name || values.email} has been created.`,
-                    color: 'green',
-                });
             }
             setFormOpened(false);
             refreshUsers();
@@ -195,11 +174,6 @@ export default function UserManagement() {
                 error,
                 selectedUser ? 'Failed to update account.' : 'Failed to create account.'
             );
-            notifications.show({
-                title: selectedUser ? 'Update Failed' : 'Create Failed',
-                message,
-                color: 'red',
-            });
         } finally {
             setLoading(false);
         }
@@ -210,19 +184,9 @@ export default function UserManagement() {
         try {
             await authAPI.deleteUser(selectedUser.id);
             setDeleteOpened(false);
-            notifications.show({
-                title: 'User Deleted',
-                message: `${selectedUser?.full_name || selectedUser?.email} has been removed.`,
-                color: 'red',
-            });
             refreshUsers();
         } catch (error: any) {
             const message = extractAccountError(error, 'Failed to delete account.');
-            notifications.show({
-                title: 'Delete Failed',
-                message,
-                color: 'red',
-            });
         } finally {
             setLoading(false);
         }
@@ -243,11 +207,6 @@ export default function UserManagement() {
                     firstError,
                     'None of the selected accounts could be deleted.'
                 );
-                notifications.show({
-                    title: 'Bulk Delete Failed',
-                    message,
-                    color: 'red',
-                });
                 return;
             }
 
@@ -255,25 +214,9 @@ export default function UserManagement() {
             refreshUsers();
 
             if (failed > 0) {
-                notifications.show({
-                    title: 'Partial Delete',
-                    message: `${succeeded} account${succeeded !== 1 ? 's' : ''} deleted. ${failed} could not be removed.`,
-                    color: 'orange',
-                });
-            } else {
-                notifications.show({
-                    title: 'Users Deleted',
-                    message: `${succeeded} account${succeeded !== 1 ? 's' : ''} removed successfully.`,
-                    color: 'red',
-                });
             }
         } catch (error: any) {
             const message = extractAccountError(error, 'Bulk delete failed.');
-            notifications.show({
-                title: 'Bulk Delete Failed',
-                message,
-                color: 'red',
-            });
         } finally {
             setLoading(false);
         }

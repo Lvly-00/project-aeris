@@ -9,6 +9,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
+from apps.notifications.models import Notification
 from .filters import DispatchMessageFilter
 from .models import DispatchMessage, IncidentTimeline
 from .serializers import (
@@ -84,6 +85,11 @@ class DispatchMessageViewSet(mixins.DestroyModelMixin, viewsets.ReadOnlyModelVie
         get_queryset already restricts tanods to their own messages
         (broadcast or directly addressed), so no extra guard is needed.
         """
+        # Remove the dispatch notification(s) created for this incident dispatch.
+        Notification.objects.filter(
+            incident=instance.incident,
+            title__startswith="New Dispatch:",
+        ).delete()
         instance.delete()
 
     @action(detail=True, methods=["post"], url_path="mark-read")

@@ -120,8 +120,9 @@ export const IncidentEvidence = ({
             width="100%"
             height="100%"
             radius={0}
-            iconSize={32}
+            iconSize={44}
             label="No snapshot was captured for this incident"
+            caption="CCTV evidence is not available for this incident."
           />
         )}
       </Box>

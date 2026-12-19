@@ -197,7 +197,7 @@ export function CameraFormModal({ opened, onClose, onSubmit, initialValues, load
             {...form.getInputProps('stream_type')}
             radius="md"
             size="md"
-            comboboxProps={{ zIndex: 1200 }}
+            comboboxProps={{ zIndex: 10000, withinPortal: true }}
             leftSection={<Video width={18} height={18} style={{ color: 'var(--mantine-color-dimmed)' }} />}
             styles={{
               ...formFieldStyles,

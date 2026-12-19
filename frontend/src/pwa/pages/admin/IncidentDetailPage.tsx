@@ -15,7 +15,6 @@ import {
 } from '@mantine/core';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
 import { AlertCircle, ChevronLeft } from '@boxicons/react';
 
 import { incidentsAPI, contactsAPI, camerasAPI } from '../../../shared/services/api';
@@ -145,12 +144,6 @@ export default function IncidentDetailPage() {
       if (res.data.status === 'Resolved' || res.data.status === 'Dismissed') {
         queryClient.invalidateQueries({ queryKey: ['incident-history'] });
       }
-
-      notifications.show({
-        title: 'Status updated',
-        message: `Incident marked as ${res.data.status.replace(/_/g, ' ').toLowerCase()}`,
-        color: 'green',
-      });
     },
 
     onError: (err: any, _newStatus, context) => {
@@ -158,11 +151,6 @@ export default function IncidentDetailPage() {
       if (context?.previous) {
         queryClient.setQueryData(['incident', incidentId], context.previous);
       }
-      notifications.show({
-        title: 'Error',
-        message: err.response?.data?.error || err.response?.data?.detail || 'Failed to update status',
-        color: 'red',
-      });
     },
   });
 

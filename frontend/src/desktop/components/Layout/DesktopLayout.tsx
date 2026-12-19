@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useNavigate, useLocation, Link } from 'react-router-dom';
 import { ArrowDownCircle, Camera, ChevronDown, Cog, DoorOpen, History, Moon, PlusCircle, RefreshCw, Toggles, Sun, User } from '@boxicons/react';
-import { notifications } from '@mantine/notifications';
 import { useAuth } from '../../../shared/hooks/useAuth';
 import { authAPI } from '../../../shared/services/api';
 import { parseThrottleSeconds } from '../../../shared/utils/authErrors';
@@ -75,11 +74,6 @@ export default function DesktopLayout() {
     if (!desktopApi?.checkForUpdates) return;
     const result = await desktopApi.checkForUpdates();
     if (!result.ok) {
-      notifications.show({
-        title: 'Update check failed',
-        message: result.message || 'Could not check for updates.',
-        color: 'red',
-      });
     }
   };
 
@@ -87,11 +81,6 @@ export default function DesktopLayout() {
     if (!desktopApi?.downloadUpdate) return;
     const result = await desktopApi.downloadUpdate();
     if (!result.ok) {
-      notifications.show({
-        title: 'Download failed',
-        message: result.message || 'Could not download the update.',
-        color: 'red',
-      });
     }
   };
 

@@ -17,11 +17,11 @@ export function MessageEmptyState() {
         </ThemeIcon>
 
         <Text fw={700} fz={rem(17)}>
-          No messages yet
+          No dispatches yet
         </Text>
 
         <Text size="sm" c="dimmed" maw={280} lh={1.5}>
-          Dispatch orders from command will appear here as soon as they are sent.
+          No dispatches are currently available.
         </Text>
       </Stack>
     </Paper>

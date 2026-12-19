@@ -18,7 +18,6 @@ import {
   rem,
 } from '@mantine/core';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { notifications } from '@mantine/notifications';
 import { Check, ChevronLeft } from '@boxicons/react';
 import { aiAPI, auditAPI, contactsAPI } from '../../shared/services/api';
 import {
@@ -139,8 +138,7 @@ export default function SettingsPage() {
       setConfigSuccessOpened(true);
       setRestoredDefaultsPending(false);
     },
-    onError: () =>
-      notifications.show({ title: 'Error', message: 'Failed to save AI configuration', color: 'red' }),
+    onError: () => {},
   });
 
   const createContactMutation = useMutation({
@@ -149,17 +147,8 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       setAddOpened(false);
-      notifications.show({ title: 'Success', message: 'Contact added', color: 'green' });
     },
-    onError: (err: any) =>
-      notifications.show({
-        title: 'Error',
-        message:
-          err.response?.data?.name?.[0] ||
-          err.response?.data?.phone_number?.[0] ||
-          'Failed to add contact',
-        color: 'red',
-      }),
+    onError: () => {},
   });
 
   const updateContactMutation = useMutation({
@@ -168,17 +157,8 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       setContactToEdit(null);
-      notifications.show({ title: 'Success', message: 'Contact updated', color: 'green' });
     },
-    onError: (err: any) =>
-      notifications.show({
-        title: 'Error',
-        message:
-          err.response?.data?.name?.[0] ||
-          err.response?.data?.phone_number?.[0] ||
-          'Failed to update contact',
-        color: 'red',
-      }),
+    onError: () => {},
   });
 
   const deleteContactMutation = useMutation({
@@ -186,10 +166,8 @@ export default function SettingsPage() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contacts'] });
       setContactToDelete(null);
-      notifications.show({ title: 'Success', message: 'Contact deleted', color: 'green' });
     },
-    onError: () =>
-      notifications.show({ title: 'Error', message: 'Failed to delete contact', color: 'red' }),
+    onError: () => {},
   });
 
   // ── Handlers ──────────────────────────────────────────────────────────────
@@ -272,17 +250,6 @@ export default function SettingsPage() {
       setSelectedContactIds([]);
       setBulkDeleteOpened(false);
       if (failed > 0) {
-        notifications.show({
-          title: 'Partial Delete',
-          message: `${succeeded} deleted, ${failed} failed.`,
-          color: 'orange',
-        });
-      } else {
-        notifications.show({
-          title: 'Deleted',
-          message: `${succeeded} contact${succeeded === 1 ? '' : 's'} deleted.`,
-          color: 'green',
-        });
       }
     } finally {
       setBulkDeleting(false);

@@ -12,7 +12,6 @@ import {
   rem,
 } from '@mantine/core';
 import { Trash } from '@boxicons/react';
-import { notifications } from '@mantine/notifications';
 
 import { dispatchMessagesAPI } from '../../../shared/services/api';
 import type { DispatchMessage } from '../../../shared/types';
@@ -93,20 +92,8 @@ export default function DispatchPage() {
       queryClient.invalidateQueries({ queryKey: ['dispatch-messages'] });
       exitSelectMode();
       setDeleteOpened(false);
-
-      notifications.show({
-        title: 'Deleted',
-        message: `${ids.length} message${ids.length === 1 ? '' : 's'} removed successfully`,
-        color: 'red',
-      });
     } catch (error) {
       console.error('[MESSAGES] Delete selected failed:', error);
-
-      notifications.show({
-        title: 'Error',
-        message: 'Failed to delete the selected messages',
-        color: 'red',
-      });
     } finally {
       setDeleting(false);
     }

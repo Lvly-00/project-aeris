@@ -3,6 +3,7 @@ import {
     AppShell, Group, ActionIcon, Text, Stack, UnstyledButton,
     Container, rem, Image, Avatar, Indicator
 } from '@mantine/core';
+import { notifications } from '@mantine/notifications';
 import { Bell, Car, History, User } from '@boxicons/react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { dispatchMessagesAPI, notificationsAPI } from '../../../shared/services/api';
@@ -54,11 +55,21 @@ export function TanodLayout() {
     /*
      * Keep the header unread badge live: bump the count as
      * notification_new events arrive over the single shared WebSocket.
+     * Show a dispatch toast for tanods when a new notification arrives.
      */
     useEffect(() => {
         return onWebSocketMessage((data) => {
             if (data.action === 'notification_new') {
                 setUnreadCount((prev) => prev + 1);
+
+                const payload = data.payload as AppNotification | undefined;
+                if (payload) {
+                    notifications.show({
+                        title: payload.title || 'New dispatch',
+                        message: payload.message || 'You have a new dispatch notification.',
+                        color: 'orange',
+                    });
+                }
             }
         });
     }, []);
