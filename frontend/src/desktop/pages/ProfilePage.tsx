@@ -8,6 +8,7 @@ import { Bell, Camera, Check, CheckShield, ChevronDown, ChevronLeft, GlobeAlt } 
 import { useNavigate } from 'react-router-dom';
 import { authAPI } from '../../shared/services/api';
 import { useAuth } from '../../shared/hooks/useAuth';
+import { getApiErrorMessage } from '../../shared/utils/apiErrors';
 import { resolveMediaUrl } from '../../shared/utils/mediaUrl';
 import { User } from '../../shared/types';
 import EditProfileModal from '../../shared/components/profile/EditNameModal';
@@ -127,6 +128,7 @@ export default function ProfilePage() {
       setPendingPicture(null);
     } catch (err) {
       console.error('Upload failed', err);
+      throw new Error(getApiErrorMessage(err, "Couldn't upload your photo. Check your connection and try again."));
     } finally {
       setUpdatingField(null);
     }

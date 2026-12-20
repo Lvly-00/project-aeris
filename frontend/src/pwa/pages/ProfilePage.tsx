@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Box, Button, Container, Stack, Text, Title, rem } from '@mantine/core';
 import { authAPI } from '../../shared/services/api';
 import { useAuth } from '../../shared/hooks/useAuth';
+import { getApiErrorMessage } from '../../shared/utils/apiErrors';
 import type { User } from '../../shared/types';
 import EditProfileModal from '../../shared/components/profile/EditNameModal';
 import ChangePasswordModal from '../../shared/components/profile/ChangePasswordModal';
@@ -109,6 +110,7 @@ export default function ProfilePage() {
       return;
     }
 
+    setPhotoError('');
     setPendingPicture(file);
     setPictureReviewOpened(true);
   };
@@ -125,7 +127,7 @@ export default function ProfilePage() {
       setPendingPicture(null);
     } catch (err) {
       console.error('Upload failed', err);
-      setPhotoError('Couldn’t upload your photo. Check your connection and try again.');
+      throw new Error(getApiErrorMessage(err, "Couldn't upload your photo. Check your connection and try again."));
     } finally {
       setUploading(false);
     }
