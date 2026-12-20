@@ -179,15 +179,12 @@ export function AuthProvider({
     // Always start in Operator mode.
     setViewMode('Operator');
 
-    // Fire a follow-up GET /profile/ — same pattern as Facebook: the login
-    // response carries only the tokens; a separate async fetch loads the user
-    // object. Once setUser() runs, isAuthenticated flips to true and the
-    // router redirects automatically — the login page disappears without the
-    // component needing to call navigate() at all.
-    const profile = await authAPI.getProfile();
-    setUser(profile.data);
+    // Prefer the user returned by login (saves a round trip). Fall back to a
+    // profile fetch for compatibility if an older backend omits it.
+    const nextUser = response.data.user ?? (await authAPI.getProfile()).data;
+    setUser(nextUser);
 
-    return { user: profile.data };
+    return { user: nextUser };
   };
 
   const verify2FALogin = async (email: string, code: string, remember?: boolean) => {
@@ -197,9 +194,9 @@ export function AuthProvider({
     setAccessToken(response.data.access);
     markSession();
     setViewMode('Operator');
-    // Same pattern: fetch profile separately after storing tokens.
-    const profile = await authAPI.getProfile();
-    setUser(profile.data);
+    // Prefer the user returned by verify (saves a round trip); fall back for older backends.
+    const nextUser = response.data.user ?? (await authAPI.getProfile()).data;
+    setUser(nextUser);
   };
 
   return (

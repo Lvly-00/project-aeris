@@ -754,7 +754,7 @@ class UserViewSet(viewsets.ModelViewSet):
                     last_used_at=timezone.now()
                 )
                 _audit_action(user, request, AuditLog.Action.LOGIN, {"method": "trusted_device"})
-                response = Response({"access": str(refresh.access_token)})
+                response = Response({"access": str(refresh.access_token), "user": UserSerializer(user, context={"request": request}).data})
                 set_refresh_cookie(response, refresh, _remember_requested(request))
                 return response
 
@@ -830,7 +830,7 @@ class UserViewSet(viewsets.ModelViewSet):
         refresh = RefreshToken.for_user(user)
         _audit_action(user, request, AuditLog.Action.LOGIN, {})
 
-        response = Response({"access": str(refresh.access_token)})
+        response = Response({"access": str(refresh.access_token), "user": UserSerializer(user, context={"request": request}).data})
         set_refresh_cookie(response, refresh, _remember_requested(request))
         return response
 
@@ -1360,7 +1360,7 @@ class UserViewSet(viewsets.ModelViewSet):
         _audit_action(user, request, AuditLog.Action.LOGIN, {"method": "2fa"})
         _audit_action(user, request, AuditLog.Action.TWO_FACTOR_VERIFIED, {})
 
-        response = Response({"access": str(refresh.access_token)})
+        response = Response({"access": str(refresh.access_token), "user": UserSerializer(user, context={"request": request}).data})
         set_refresh_cookie(response, refresh, _remember_requested(request))
         return response
 
