@@ -1,13 +1,12 @@
 import { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../shared/hooks/useAuth';
-import { LoadingOverlay } from '@mantine/core';
 import { clearTokens } from '../shared/utils/tokenStorage';
 
 // Layouts & Guards
 import DesktopLayout from './components/Layout/DesktopLayout';
 import { SudoProtectedRoute } from './components/common/SudoProtectedRoute';
-import { DesktopLoginSkeleton } from './components/common/DesktopLoginSkeleton';
+import { GlobalLoadingScreen } from '../shared/components/GlobalLoadingScreen';
 
 // Pages
 import LoginPage from './pages/LoginPage';
@@ -19,23 +18,6 @@ import AccountCreationPage from './pages/AccountCreationPage';
 import ProfilePage from './pages/ProfilePage';
 import SettingsPage from './pages/SettingsPage';
 
-/**
- * Route-aware placeholder while the persisted session is being restored.
- * The login route (including ?expired=1 after a "remember me" session times
- * out) shows a login-shaped card instead of a bare loading overlay.
- */
-function AuthLoadingFallback() {
-  const { pathname } = useLocation();
-  return pathname.replace(/\/+$/, '') === '/login'
-    ? <DesktopLoginSkeleton />
-    : (
-      <LoadingOverlay
-        visible
-        zIndex={1000}
-        overlayProps={{ blur: 2 }}
-      />
-    );
-}
 
 /**
  * Basic Authentication Guard
@@ -47,7 +29,7 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   const { isAuthenticated, loading } = useAuth();
 
   if (loading) {
-    return <AuthLoadingFallback />;
+    return <GlobalLoadingScreen />;
   }
 
   if (!isAuthenticated) {
@@ -75,7 +57,7 @@ export default function DesktopRouter() {
   // Don't block the login screen on session-restore: render the form
   // immediately and let a successful restore redirect away once it resolves.
   if (loading && pathname.replace(/\/+$/, '') !== '/desktop/login') {
-    return <AuthLoadingFallback />;
+    return <GlobalLoadingScreen />;
   }
 
   // Barangay Tanod and CCTV Operator accounts use the mobile app only.

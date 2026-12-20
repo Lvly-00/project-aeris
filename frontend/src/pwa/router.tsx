@@ -4,8 +4,7 @@ import { useAuth } from '../shared/hooks/useAuth'; // Your hook path
 // Layouts
 import { AdminLayout } from './components/Layout/AdminLayout';
 import { TanodLayout } from './components/Layout/TanodLayout';
-import { PwaShellSkeleton } from './components/Layout/PwaShellSkeleton';
-import { PwaLoginSkeleton } from './components/Layout/PwaLoginSkeleton';
+import { GlobalLoadingScreen } from '../shared/components/GlobalLoadingScreen';
 
 // Pages
 import DashboardPage from './pages/admin/DashboardPage';
@@ -19,17 +18,6 @@ import DispatchHistoryPage from './pages/tanod/DispatchHistoryPage';
 import LoginPage from './pages/LoginPage';
 import ProfilePage from './pages/ProfilePage';
 
-/**
- * Route-aware placeholder while the persisted session is being restored.
- * The login route (including ?expired=1 after a "remember me" session times
- * out) must show the shape of the login screen, never the dashboard shell.
- */
-function AuthLoadingFallback() {
-    const { pathname } = useLocation();
-    return pathname.replace(/\/+$/, '') === '/login'
-        ? <PwaLoginSkeleton />
-        : <PwaShellSkeleton />;
-}
 
 /**
  * Guard that checks if user is authenticated and matches the required role.
@@ -38,7 +26,7 @@ function AuthLoadingFallback() {
 function RoleGuard({ children, allowedRoles }: { children: React.ReactNode; allowedRoles: string[] }) {
     const { user, isAuthenticated, loading } = useAuth();
 
-    if (loading) return <AuthLoadingFallback />;
+    if (loading) return <GlobalLoadingScreen />;
 
     if (!isAuthenticated) {
         return <Navigate to="/login" replace />;
@@ -63,7 +51,7 @@ export default function PwaRouter() {
     // Don't block the login screen on session-restore: render the form
     // immediately and let a successful restore redirect away once it resolves.
     if (loading && pathname.replace(/\/+$/, '') !== '/login') {
-        return <AuthLoadingFallback />;
+        return <GlobalLoadingScreen />;
     }
 
     const userRole = user?.role?.toLowerCase();
