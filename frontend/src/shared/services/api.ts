@@ -126,6 +126,14 @@ api.interceptors.request.use(
       }
     }
 
+    // Let the browser set the multipart boundary for FormData uploads.
+    // The axios default JSON content-type would omit the boundary and make
+    // Django reject the file as invalid/corrupted.
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+      if (config.headers.common) delete config.headers.common['Content-Type'];
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -250,9 +258,7 @@ export const authAPI = {
   getProfile: () =>
     api.get('/accounts/me/'),
   updateProfile: (data: any) =>
-    api.patch('/accounts/me/', data, {
-      headers: data instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : {},
-    }),
+    api.patch('/accounts/me/', data),
   changePassword: (data: { current_password: string; new_password: string; confirm_password: string }) =>
     api.post('/accounts/change-password/', data),
   initiateEmailChange: () =>
@@ -298,9 +304,7 @@ export const camerasAPI = {
 export const incidentsAPI = {
   list: (params?: any) => api.get('/incidents/', { params }),
   get: (id: number) => api.get(`/incidents/${id}/`),
-  create: (data: FormData | any) => api.post('/incidents/', data, {
-    headers: data instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : {},
-  }),
+  create: (data: FormData | any) => api.post('/incidents/', data),
   update: (id: number, data: any) => api.put(`/incidents/${id}/`, data),
   delete: (id: number) => api.delete(`/incidents/${id}/`),
   deleteAll: () => api.delete('/incidents/delete_all/'),
@@ -320,9 +324,7 @@ export const incidentsAPI = {
    */
   deleteByCameras: (cameraIds: (number | null)[]) =>
     api.delete('/incidents/by-camera/', { data: { camera_ids: cameraIds } }),
-  createFromDetection: (data: any) => api.post('/incidents/create-from-detection/', data, {
-    headers: data instanceof FormData ? { 'Content-Type': 'multipart/form-data' } : {},
-  }),
+  createFromDetection: (data: any) => api.post('/incidents/create-from-detection/', data),
 };
 
 export const detectionsAPI = {
