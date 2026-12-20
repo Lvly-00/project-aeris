@@ -58,8 +58,11 @@ function RoleGuard({ children, allowedRoles }: { children: React.ReactNode; allo
 
 export default function PwaRouter() {
     const { isAuthenticated, user, loading } = useAuth();
+    const { pathname } = useLocation();
 
-    if (loading) {
+    // Don't block the login screen on session-restore: render the form
+    // immediately and let a successful restore redirect away once it resolves.
+    if (loading && pathname.replace(/\/+$/, '') !== '/login') {
         return <AuthLoadingFallback />;
     }
 

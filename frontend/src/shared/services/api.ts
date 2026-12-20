@@ -3,6 +3,7 @@ import {
   getAccessToken,
   setAccessToken,
   clearTokens,
+  markSession,
 } from '../utils/tokenStorage';
 
 function getApiBaseUrl(): string {
@@ -94,6 +95,7 @@ async function refreshAccessToken(): Promise<string> {
 
   const newAccess = response.data.access;
   setAccessToken(newAccess);
+  markSession();
   return newAccess;
 }
 

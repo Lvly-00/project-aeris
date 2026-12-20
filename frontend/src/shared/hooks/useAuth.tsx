@@ -12,7 +12,12 @@ import {
 import { authAPI } from '../services/api';
 import { getVerificationTimings } from '../components/verification/verificationMeta';
 import { User, type VerificationTimings } from '../types';
-import { setAccessToken, clearTokens } from '../utils/tokenStorage';
+import {
+  setAccessToken,
+  clearTokens,
+  hasSessionHint,
+  markSession,
+} from '../utils/tokenStorage';
 import { getDeviceId } from '../utils/device';
 
 interface AuthContextType {
@@ -99,16 +104,24 @@ export function AuthProvider({
 
   useEffect(() => {
     /*
-     * The refresh token is an HttpOnly cookie, so there is no client-side
-     * token to inspect first — always attempt a silent refresh. A missing or
-     * expired cookie simply means "not signed in": drop the in-memory token
-     * and continue with NO redirect (the API interceptor handles the
-     * expired-session redirect for real authenticated requests).
+     * The refresh token is an HttpOnly cookie, so there is no client-side token
+     * to inspect. We only attempt a silent refresh when a session hint says a
+     * session may exist; otherwise (logged out / first visit) we skip the
+     * network round trip entirely so public pages like login render instantly.
+     * A missing/expired cookie still just means "not signed in" — no redirect.
      */
+    if (!hasSessionHint()) {
+      clearTokens();
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
     authAPI
       .refresh()
       .then((res) => {
         setAccessToken(res.data.access);
+        markSession();
         return authAPI.getProfile();
       })
       .then((res) => {
@@ -161,6 +174,7 @@ export function AuthProvider({
     // HttpOnly refresh cookie lives. Only the short-lived access token comes
     // back in the body and is kept in memory.
     setAccessToken(response.data.access);
+    markSession();
 
     // Always start in Operator mode.
     setViewMode('Operator');
@@ -181,6 +195,7 @@ export function AuthProvider({
     const client = window.location.pathname.startsWith('/desktop') ? 'desktop' : 'pwa';
     const response = await authAPI.verify2FALogin(email, code, deviceId, remember, client);
     setAccessToken(response.data.access);
+    markSession();
     setViewMode('Operator');
     // Same pattern: fetch profile separately after storing tokens.
     const profile = await authAPI.getProfile();

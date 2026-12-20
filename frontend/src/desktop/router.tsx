@@ -70,8 +70,11 @@ function DesktopRoleBlockedRedirect() {
 
 export default function DesktopRouter() {
   const { isAuthenticated, loading, user } = useAuth();
+  const { pathname } = useLocation();
 
-  if (loading) {
+  // Don't block the login screen on session-restore: render the form
+  // immediately and let a successful restore redirect away once it resolves.
+  if (loading && pathname.replace(/\/+$/, '') !== '/desktop/login') {
     return <AuthLoadingFallback />;
   }
 
