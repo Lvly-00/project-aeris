@@ -1,4 +1,4 @@
-﻿export function getApiErrorMessage(err: any, fallback: string): string {
+export function getApiErrorMessage(err: any, fallback: string): string {
   const data = err?.response?.data;
   if (!data) return fallback;
   if (typeof data === 'string' && data.trim()) return data;
