@@ -201,12 +201,14 @@ export default function ProfilePage() {
       size="xl"
       style={{
         backgroundColor: 'var(--mantine-color-body)',
-        height: 'calc(100vh - var(--aeris-titlebar-height, 0px) - 80px - 48px)',
+        height: 'calc(100dvh - var(--aeris-titlebar-height, 0px) - 80px - 48px)',
         display: 'flex',
         flexDirection: 'column',
-        overflow: 'hidden',
+        overflowY: 'auto',
+        overflowX: 'hidden',
         paddingTop: '24px',
         paddingBottom: '24px',
+        WebkitOverflowScrolling: 'touch',
       }}
     >
       {/* Page header */}
@@ -233,10 +235,10 @@ export default function ProfilePage() {
         </Group>
       </Box>
 
-      <Grid gutter={30} style={{ flex: 1, minHeight: 0, overflow: 'hidden', paddingBottom: '24px' }}>
+      <Grid gutter={30} style={{ flex: '1 0 auto', paddingBottom: '24px' }}>
         {/* SIDEBAR */}
         <Grid.Col span={{ base: 12, md: 3 }}>
-          <Paper withBorder radius={15} p={40} style={{ height: '100%' }}>
+          <Paper withBorder radius={15} p={{ base: 20, sm: 30, md: 40 }} style={{ height: '100%' }}>
             <Stack align="center" gap="xs">
               <Box style={{ position: 'relative' }}>
                 <Avatar
@@ -290,7 +292,7 @@ export default function ProfilePage() {
         <Grid.Col span={{ base: 12, md: 9 }}>
           <Stack gap="xl">
             {/* PERSONAL INFORMATION */}
-            <Paper withBorder radius={15} p={30}>
+            <Paper withBorder radius={15} p={{ base: 16, sm: 24, md: 30 }}>
               <Stack gap={0}>
                 <Title order={4} fw={700}>PERSONAL INFORMATION</Title>
                 <Text fz="md" c="dimmed" mb="xl">
