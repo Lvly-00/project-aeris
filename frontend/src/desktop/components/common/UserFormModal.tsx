@@ -139,7 +139,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                 label="First Name"
                                 withAsterisk
                                 placeholder="Juan"
-                                maxLength={100}
+                                maxLength={50}
                                 {...form.getInputProps('first_name')}
                                 radius="md"
                                 size="md"
@@ -154,7 +154,7 @@ export function UserFormModal({ opened, onClose, onSubmit, initialValues, loadin
                                 label="Last Name"
                                 withAsterisk
                                 placeholder="Dela Cruz"
-                                maxLength={100}
+                                maxLength={50}
                                 {...form.getInputProps('last_name')}
                                 radius="md"
                                 size="md"

@@ -12,6 +12,7 @@ from rest_framework import exceptions, generics, permissions, serializers, statu
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle, SimpleRateThrottle
+from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -303,6 +304,22 @@ def _audit_action(
     )
 
 
+class PasswordPolicyView(APIView):
+    """Public password policy so the UI checklist matches the server rules.
+
+    Only the project's common-password blocklist is exposed (no secrets).
+    The frontend fetches it at startup instead of keeping its own copy, so
+    the two sides can never drift.
+    """
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    def get(self, request):
+        from .validators import DISALLOWED_COMMON_PASSWORDS
+
+        return Response({"common_passwords": sorted(DISALLOWED_COMMON_PASSWORDS)})
+
+
 class RegisterView(generics.CreateAPIView):
     """
     Account creation endpoint.
@@ -344,12 +361,11 @@ def _normalize_profile_picture(uploaded_file):
     """Downscale oversized profile pictures and re-encode for storage.
 
     Preserves aspect ratio (no crop) and never upscales small images.
-    Returns a Django ContentFile replacement, or the original file if no
-    resize/re-encode is needed.
+    Returns a Django uploaded-file replacement ready for the serializer.
     """
     from io import BytesIO
 
-    from django.core.files.base import ContentFile
+    from django.core.files.uploadedfile import SimpleUploadedFile
     from PIL import Image, ImageOps
 
     img = Image.open(uploaded_file)
@@ -402,7 +418,15 @@ def _normalize_profile_picture(uploaded_file):
 
     base_name = uploaded_file.name.rsplit(".", 1)[0] if "." in uploaded_file.name else uploaded_file.name
     safe_base = "".join(c for c in base_name if c.isalnum() or c in ("-", "_")) or "profile"
-    return ContentFile(buffer.read(), name=f"{safe_base}.{out_ext}")
+    content_types = {"jpg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
+    # SimpleUploadedFile (not a bare ContentFile): DRF's ImageField rejects
+    # files whose content_type is missing/unknown before sniffing the bytes,
+    # which made every normalized upload fail as "not a valid image".
+    return SimpleUploadedFile(
+        f"{safe_base}.{out_ext}",
+        buffer.getvalue(),
+        content_type=content_types.get(out_ext, "image/jpeg"),
+    )
 
 
 class UserDetailView(generics.RetrieveUpdateAPIView):
@@ -438,13 +462,23 @@ class UserDetailView(generics.RetrieveUpdateAPIView):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             try:
-                request.FILES["profile_picture"] = _normalize_profile_picture(picture)
+                normalized_picture = _normalize_profile_picture(picture)
             except Exception:
                 return Response(
                     {"profile_picture": "We could not process that image. Please try a different file."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            normalized = request.FILES.get("profile_picture")
+            request.FILES["profile_picture"] = normalized_picture
+            # DRF caches request.data separately from request.FILES, and the
+            # serializer validates from request.data. `_normalize_profile_picture`
+            # has already consumed the original upload's stream in place, so
+            # without this the serializer receives an exhausted file and
+            # rejects every valid image as corrupted. Replace it there too.
+            try:
+                request.data.setlist("profile_picture", [normalized_picture])
+            except AttributeError:
+                pass
+            normalized = normalized_picture
             if normalized and normalized.size > MAX_PROFILE_PICTURE_SIZE:
                 return Response(
                     {"profile_picture": "Profile picture could not be optimized below 5 MB. Please try a smaller image."},

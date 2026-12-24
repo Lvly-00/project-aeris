@@ -4,17 +4,39 @@
  * exact same requirements before the backend rejects the request.
  */
 
+import { authAPI } from '../services/api';
+
 export const PASSWORD_MIN_LENGTH = 8;
 
-/** Project-specific common-password list (Django also ships its own list). */
-export const COMMON_PASSWORDS = new Set([
-  'password', 'password123', 'password1', '123456', '12345678', '123456789',
-  '1234567890', '12345', 'qwerty', 'qwerty123', 'qwertyuiop', 'admin',
-  'admin123', 'admin1234', 'administrator', 'letmein', 'welcome', 'iloveyou',
-  'monkey', 'dragon', 'abc123', 'football', 'baseball', 'sunshine', 'princess',
-  'superman', 'mustang', 'batman', 'trustno1', 'michael', '123123', '111111',
-  '000000', 'master', 'shadow', '654321', 'jordan23',
-]);
+/**
+ * Project-specific common-password blocklist.
+ *
+ * The canonical list lives on the backend (`DISALLOWED_COMMON_PASSWORDS`) and
+ * is fetched once at app startup via /accounts/password-policy/. Keeping a
+ * local copy here is what caused the two lists to drift before, so there is
+ * intentionally no hardcoded list in the frontend.
+ */
+let commonPasswords = new Set<string>();
+
+export function setCommonPasswords(passwords: Iterable<string>): void {
+  commonPasswords = new Set(
+    Array.from(passwords, (entry) => String(entry).trim().toLowerCase()).filter(Boolean),
+  );
+}
+
+/**
+ * Fetch the blocklist from the backend. Called during boot; on failure the
+ * local set stays empty and the server still enforces the rule on submit.
+ */
+export async function loadPasswordPolicy(): Promise<void> {
+  try {
+    const res = await authAPI.getPasswordPolicy();
+    const list = res.data?.common_passwords;
+    if (Array.isArray(list)) setCommonPasswords(list);
+  } catch {
+    /* backend unreachable — server-side validation remains authoritative */
+  }
+}
 
 export interface PasswordCheck {
   label: string;
@@ -22,7 +44,7 @@ export interface PasswordCheck {
 }
 
 export function isCommonPassword(password: string): boolean {
-  return COMMON_PASSWORDS.has((password || '').toLowerCase());
+  return commonPasswords.has((password || '').toLowerCase());
 }
 
 export function getPasswordChecks(password: string): PasswordCheck[] {

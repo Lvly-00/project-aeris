@@ -255,6 +255,9 @@ export const authAPI = {
     ),
   register: (data: any) =>
     api.post('/accounts/register/', data),
+  // Single source for the common-password blocklist lives on the backend.
+  getPasswordPolicy: () =>
+    api.get('/accounts/password-policy/', { timeout: 3000 }),
   getProfile: () =>
     api.get('/accounts/me/'),
   updateProfile: (data: any) =>

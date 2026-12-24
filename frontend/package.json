@@ -1,7 +1,7 @@
 {
   "name": "aeris-cctv",
   "private": true,
-  "version": "1.0.23",
+  "version": "1.0.24",
   "description": "AERIS â€” AI-Powered Incident Detection System",
   "author": "AERIS Team",
   "type": "module",

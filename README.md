@@ -48,36 +48,6 @@ docker compose up -d
 # Frontend: http://localhost · API docs: http://localhost/api/docs/
 ```
 
-### Docker (staging)
-
-Staging reuses the production images tagged `:staging` and runs
-`config.settings.staging` (DEBUG=False, MySQL, Redis channel layer, HTTPS
-headers). Docs and admin are on by default for testing.
-
-```bash
-cp .env.staging.example .env   # fill in staging secrets, set AERIS_TAG=staging
-docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.staging.yml \
-  up -d
-# Frontend: http://localhost · API docs: http://localhost/api/docs/
-```
-
-Run staging and production on the same host by setting a different compose
-project name so containers, networks and volumes don't collide:
-
-```bash
-COMPOSE_PROJECT_NAME=aeris-staging docker compose \
-  -f docker-compose.yml \
-  -f docker-compose.staging.yml \
-  up -d
-```
-
-The CI/CD pipeline already builds and pushes `:staging` images on pushes to the
-`staging` branch, and the `deploy` job can roll out to a staging host via the
-`STAGING_DEPLOY_*` secrets (see `.github/workflows/ci-cd.yml`).
-
-
 ### Manual (development)
 
 ```bash

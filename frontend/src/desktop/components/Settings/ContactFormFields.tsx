@@ -40,7 +40,7 @@ export function ContactFormFields({
         error={nameError}
         size="md"
         radius="md"
-        maxLength={100}
+        maxLength={50}
         leftSection={<User width={18} height={18} color="var(--mantine-color-dimmed)" />}
         styles={INPUT_STYLES}
       />

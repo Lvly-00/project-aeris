@@ -428,3 +428,29 @@ class TwoFactorDeferredActivationTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.user.refresh_from_db()
         self.assertTrue(self.user.two_factor_enabled)
+
+
+class PasswordPolicyTests(APITestCase):
+    """The blocklist has one home (backend); the UI reads it from there."""
+
+    def test_policy_endpoint_is_public_and_exposes_the_blocklist(self):
+        response = self.client.get("/api/accounts/password-policy/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("admin123", response.data["common_passwords"])
+        self.assertEqual(
+            response.data["common_passwords"],
+            sorted(set(response.data["common_passwords"])),
+        )
+
+    def test_backend_validator_rejects_a_listed_password_case_insensitively(self):
+        from django.contrib.auth.password_validation import validate_password
+        from django.core.exceptions import ValidationError
+
+        with self.assertRaises(ValidationError) as ctx:
+            validate_password("Admin123")
+
+        self.assertIn(
+            "This password is too common. Please choose a stronger one.",
+            ctx.exception.messages,
+        )

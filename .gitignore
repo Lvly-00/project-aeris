@@ -31,7 +31,6 @@ backend/.env
 ai-service/.env
 *.env
 !.env.example
-!.env.staging.example
 
 # ── Django ───────────────────────────────────────────────────────────────────
 backend/db.sqlite3

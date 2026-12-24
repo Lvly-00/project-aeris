@@ -3,7 +3,6 @@ name: CI/CD
 #
 #   pull_request            -> checks + build images (no push, no deploy)
 #   push to main            -> checks + push :<sha> and :latest
-#   push to staging         -> checks + push :<sha> and :staging
 #   push of a desktop-v* tag-> desktop installer release
 #   workflow_dispatch       -> deploy the compose stack by hand, or a desktop version
 #
@@ -11,9 +10,7 @@ name: CI/CD
 # deploy from GitHub on their own, so nothing here needs to reach a server. The
 # SSH + docker-compose deploy job is kept for the optional self-hosted stack and
 # only runs when dispatched. Its secrets are therefore optional:
-#   production: DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_PATH
-#   staging:    STAGING_DEPLOY_HOST, STAGING_DEPLOY_USER,
-#               STAGING_DEPLOY_SSH_KEY, STAGING_DEPLOY_PATH
+#   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY, DEPLOY_PATH
 #
 # Each server keeps its own .env; nothing secret is passed through the workflow.
 # Deploys pin AERIS_TAG to the deployed commit, so a rollout is reproducible and
@@ -22,15 +19,15 @@ name: CI/CD
 on:
   pull_request:
   push:
-    branches: [main, staging]
+    branches: [main]
     tags: ['v*']
   workflow_dispatch:
     inputs:
       target:
         description: Environment to deploy (ignored when publishing a desktop release)
         type: choice
-        default: staging
-        options: [staging, production]
+        default: production
+        options: [production]
       desktop_version:
         description: 'Publish a desktop release with this version, e.g. 1.2.0 (leave blank to skip)'
         required: false
@@ -132,8 +129,8 @@ jobs:
         run: python -c "import app.main; print('ai-service imports cleanly')"
 
   # Builds all three images once per run. On pull requests this is the build
-  # check (nothing is pushed); on main/staging it also pushes the tags that the
-  # deploy jobs below roll out.
+  # check (nothing is pushed); on main it also pushes the tags that the
+  # deploy job below rolls out.
   images:
     name: Build image (${{ matrix.image }})
     needs: [backend, frontend, ai-service]
@@ -166,16 +163,14 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       # Image names must be lowercase; the repository owner may not be.
-      # main publishes :latest, staging publishes :staging, so the two
-      # environments never share a moving tag. Every push also gets an
-      # immutable :<sha> tag, which is what the deploy jobs pin.
+      # main publishes :latest. Every push also gets an immutable :<sha> tag,
+      # which is what the deploy job pins.
       - name: Resolve tags
         id: tags
         if: github.event_name != 'pull_request'
         run: |
           prefix="ghcr.io/$(echo '${{ github.repository }}' | tr '[:upper:]' '[:lower:]')"
           channel=latest
-          if [ "$GITHUB_REF" = "refs/heads/staging" ]; then channel=staging; fi
           {
             echo "list<<EOF"
             echo "${prefix}-${{ matrix.image }}:${GITHUB_SHA}"
@@ -192,8 +187,7 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
-  # One deploy job, parameterised per environment instead of two near-identical
-  # jobs. Secrets are read by prefix, so production keeps its existing names.
+  # Deploys the optional self-hosted production stack on manual dispatch.
   deploy:
     name: Deploy ${{ matrix.environment }}
     needs: images
@@ -206,9 +200,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - environment: staging
-            branch: staging
-            secret_prefix: STAGING_
           - environment: production
             branch: main
             secret_prefix: ''

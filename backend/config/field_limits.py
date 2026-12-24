@@ -7,7 +7,7 @@ always chosen to fit inside them.
 """
 
 EMAIL_MAX_LENGTH = 254  # RFC 5321 / Django EmailField default
-NAME_MAX_LENGTH = 100  # first name, last name, contact name
+NAME_MAX_LENGTH = 50  # first name, last name, contact name
 PASSWORD_MAX_LENGTH = 128  # long passphrases, bounded to limit hashing cost
 PHONE_MAX_LENGTH = 20  # E.164 plus separators
 TEXT_MAX_LENGTH = 255  # ordinary single-line text with no specific rule

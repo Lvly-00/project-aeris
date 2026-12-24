@@ -11,6 +11,7 @@ import { MantineProvider, createTheme, ColorSchemeScript } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { loadPasswordPolicy } from './shared/utils/password';
 
 // Styles
 import '@mantine/core/styles.css';
@@ -81,17 +82,26 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator && !isElectron) {
     });
 }
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <React.StrictMode>
-    {/* ColorSchemeScript must be before MantineProvider */}
-    <ColorSchemeScript defaultColorScheme="light" />
-    <QueryClientProvider client={queryClient}>
-      <MantineProvider theme={theme} defaultColorScheme="light">
-        <Notifications position="top-right" />
-        <BrowserRouter>
-          <App  />
-        </BrowserRouter>
-      </MantineProvider>
-    </QueryClientProvider>
-  </React.StrictMode>
-);
+async function bootstrap() {
+  // The common-password blocklist is owned by the backend; fetch it before
+  // first render so the live checklist matches what the server enforces.
+  // Bounded by a short timeout so an unreachable backend never blocks boot.
+  await loadPasswordPolicy();
+
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <React.StrictMode>
+      {/* ColorSchemeScript must be before MantineProvider */}
+      <ColorSchemeScript defaultColorScheme="light" />
+      <QueryClientProvider client={queryClient}>
+        <MantineProvider theme={theme} defaultColorScheme="light">
+          <Notifications position="top-right" />
+          <BrowserRouter>
+            <App  />
+          </BrowserRouter>
+        </MantineProvider>
+      </QueryClientProvider>
+    </React.StrictMode>
+  );
+}
+
+void bootstrap();

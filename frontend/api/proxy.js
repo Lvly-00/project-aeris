@@ -8,8 +8,6 @@
  *
  * Required Vercel env var (Production scope):
  *   API_PROXY_TARGET=https://project-aeris-09w4.onrender.com
- *
- * For a separate staging Vercel project, set the equivalent staging URL.
  */
 
 export const config = {

@@ -56,6 +56,14 @@ export default function EditNameModal({
       setErrors({ last_name: 'This field is required.' });
       return;
     }
+    if (firstName.trim().length > 50) {
+      setErrors({ first_name: 'First name must be 50 characters or less.' });
+      return;
+    }
+    if (lastName.trim().length > 50) {
+      setErrors({ last_name: 'Last name must be 50 characters or less.' });
+      return;
+    }
 
     setLoading(true);
     try {

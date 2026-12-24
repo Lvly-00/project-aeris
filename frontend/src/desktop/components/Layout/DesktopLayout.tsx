@@ -265,8 +265,8 @@ export default function DesktopLayout() {
                       >
                         {user?.first_name?.[0]}
                       </Avatar>
-                      <Box visibleFrom="xs">
-                        <Text fz="md" fw={700} lh={1.2} style={{ color: 'var(--mantine-color-text)' }}>
+                      <Box visibleFrom="xs" style={{ minWidth: 0, maxWidth: 180 }}>
+                        <Text fz="md" fw={700} lh={1.2} lineClamp={1} title={user?.full_name || undefined} style={{ color: 'var(--mantine-color-text)' }}>
                           {user?.full_name || "User Name"}
                         </Text>
                         <Badge

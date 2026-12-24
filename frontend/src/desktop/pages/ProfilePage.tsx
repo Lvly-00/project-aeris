@@ -201,14 +201,9 @@ export default function ProfilePage() {
       size="xl"
       style={{
         backgroundColor: 'var(--mantine-color-body)',
-        height: 'calc(100dvh - var(--aeris-titlebar-height, 0px) - 80px - 48px)',
-        display: 'flex',
-        flexDirection: 'column',
-        overflowY: 'auto',
-        overflowX: 'hidden',
+        minHeight: '100vh',
         paddingTop: '24px',
         paddingBottom: '24px',
-        WebkitOverflowScrolling: 'touch',
       }}
     >
       {/* Page header */}
@@ -235,7 +230,7 @@ export default function ProfilePage() {
         </Group>
       </Box>
 
-      <Grid gutter={30} style={{ flex: '1 0 auto', paddingBottom: '24px' }}>
+      <Grid gutter={30} style={{ paddingBottom: '24px' }}>
         {/* SIDEBAR */}
         <Grid.Col span={{ base: 12, md: 3 }}>
           <Paper withBorder radius={15} p={{ base: 20, sm: 30, md: 40 }} style={{ height: '100%' }}>
@@ -280,7 +275,7 @@ export default function ProfilePage() {
                 </FileButton>
               </Box>
 
-              <Title order={3} c="orange" fw={700} mt="md" ta="center">
+              <Title order={3} c="orange" fw={700} mt="md" ta="center" style={{ overflowWrap: 'anywhere' }}>
                 {userData.first_name} {userData.last_name}
               </Title>
               <Text c="dimmed" fz="md" fw={600}>{userData.role}</Text>
@@ -300,21 +295,21 @@ export default function ProfilePage() {
                 </Text>
 
                 <Stack gap="md">
-                  <Group justify="space-between" align="center" wrap="wrap" py="xs" style={{ rowGap: 12 }}>
-                    <Stack gap={2}>
+                  <Group justify="space-between" align="center" wrap="nowrap" py="xs" style={{ rowGap: 12 }}>
+                    <Stack gap={2} style={{ flex: '1 1 auto', minWidth: 0 }}>
                       <Text fw={700} fz="md" c="var(--mantine-color-text)">Name</Text>
-                      <Text fz="md" fw={500} c="var(--mantine-color-dimmed)">{userData.first_name} {userData.last_name}</Text>
+                      <Text fz="md" fw={500} c="var(--mantine-color-dimmed)" title={`${userData.first_name} ${userData.last_name}`} style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>{userData.first_name} {userData.last_name}</Text>
                     </Stack>
-                    <Button variant="filled" color="orange" size="md" radius="md" fw={600} w={110}
+                    <Button variant="filled" color="orange" size="md" radius="md" fw={600} w={110} style={{ flexShrink: 0 }}
                       onClick={() => setEditOpened(true)}>
                       Edit
                     </Button>
                   </Group>
 
-                  <Group justify="space-between" align="center" wrap="wrap" py="xs" style={{ rowGap: 12 }}>
-                    <Stack gap={2}>
+                  <Group justify="space-between" align="center" wrap="nowrap" py="xs" style={{ rowGap: 12 }}>
+                    <Stack gap={2} style={{ flex: '1 1 auto', minWidth: 0 }}>
                       <Text fw={700} fz="md" c="var(--mantine-color-text)">Email</Text>
-                      <Text fz="md" fw={500} c="var(--mantine-color-dimmed)">
+                      <Text fz="md" fw={500} c="var(--mantine-color-dimmed)" title={revealEmail ? userData.email : undefined} style={{ display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
                         {revealEmail ? userData.email : maskedEmail(userData.email)}
                       </Text>
                     </Stack>
@@ -336,8 +331,8 @@ export default function ProfilePage() {
                     </Group>
                   </Group>
 
-                  <Group justify="space-between" align="center" wrap="wrap" py="xs" style={{ rowGap: 12 }}>
-                    <Stack gap={2}>
+                  <Group justify="space-between" align="center" wrap="nowrap" py="xs" style={{ rowGap: 12 }}>
+                    <Stack gap={2} style={{ flex: '1 1 auto', minWidth: 0 }}>
                       <Text fw={700} fz="md" c="var(--mantine-color-text)">Password</Text>
                       <Text fz="md" fw={500} c="var(--mantine-color-dimmed)">••••••••</Text>
                     </Stack>
